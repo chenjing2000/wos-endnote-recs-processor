@@ -1,26 +1,29 @@
 # WOS EndNote Records Processor (V1)
 
-第一版仅处理 Web of Science plain-text records，支持生成展示用 shorts.txt，暂不处理 EndNote Tagged records、shorts 读写分析或引用网络。
+V1（0.1.0）已完成开发、综合整改、Windows 实机回归及 PR #1 合并。当前维护分支为 main。
+本阶段仅处理 Web of Science plain-text records，支持生成展示用 shorts.txt，暂不处理 EndNote Tagged records、shorts 读写分析或引用网络。
 Python 3.11+，运行时仅使用标准库。
 
 ## 安装（Windows PowerShell）
 
 在仓库根目录执行：
 
-    py -m pip install -e .
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -e .
 
-将用户提供的 2025 年 JCR.txt 复制为 data/JCRZKY.txt。真实指标文件不随仓库发布。
+将用户提供的 2025 年 JCR.txt 复制为 data/JCRZKY.txt。真实指标文件不随仓库发布，JCRZKY.txt 已被 .gitignore 忽略；data/JCRZKY.example.txt 仅为格式示例，不能当作真实期刊指标。
 data/group_refs.txt、data/properwords.txt 已按讨论更新。JCR 指标缺失不会被当作零或 Q4。
 --config 可指定包含三个配置文件的其他目录，默认 data（相对于当前工作目录）。
 
 ## CLI
 
     wos-recs info "E:\Research\savedrecs*.txt"
-    wos-recs merge "E:\Research\savedrecs*.txt" -o output/total.txt
-    wos-recs deduplicate output/total.txt -o output/unique.txt
-    wos-recs filter "E:\Research\savedrecs*.txt" --deduplicate --config data -o output
-    wos-recs filter output/unique.txt --groups A B --quartiles 1 2 --min-year 2020 --exclude-words microgrid "power converter" -o output/screened
-    wos-recs strip-fields output/selected.txt --config data -o output/stripped.txt
+    wos-recs merge "E:\Research\savedrecs*.txt"
+    wos-recs deduplicate "E:\Research\output\total.txt" -o "E:\Research\output\unique.txt"
+    wos-recs filter "E:\Research\savedrecs*.txt" --deduplicate --config data
+    wos-recs filter "E:\Research\output\unique.txt" --groups A B --quartiles 1 2 --min-year 2020 --exclude-words microgrid "power converter" -o "E:\Research\output\screened"
+    wos-recs strip-fields "E:\Research\output\selected.txt" --config data -o "E:\Research\output\stripped.txt"
     wos-recs filter --help
 
 filter 输出 selected.txt、review.txt、excluded.txt、duplicates.txt 和 report.txt。
@@ -48,10 +51,10 @@ shorten 接受单个 WOS 文件，默认输出在输入文件旁，命名为 <st
     wos-recs shorten "E:\Research\output\selected.txt" -o "D:\Results\shorts.txt" --config data
 
 shorts 格式为四行，UTF-8 无 BOM / CRLF，按输入顺序全部转换，不筛选。
-IF 和分区仅在 shorts 输出中查询并写入，WOS 输出保持原始字段。
+筛选时可查询 IF 和 JCR 分区，但不添加到 WOS 记录；生成 shorts 时重新查询并填入对应位置。
 缺失 CR 时第二行留空，缺失 JCR 时两个位置留空。CLI 输出缺失数量。
 历史引用指标共用 legacy_citation_score；可通过 --reference-date 固定统计日期。
-标题使用保守的专有词恢复及句首大写，期刊沿用原 journalcase 规则。
+标题使用保守的专有词恢复及句首大写，期刊采用原 journalcase 规则并修正连字符后的大小写。
 未实现旧 MATLAB 特殊 HTML/公式替换，不影响原始 WOS。
 
 ## Python API
@@ -64,11 +67,13 @@ write_wos / write_report 的 inputs 参数应传入全部原始输入路径，�
 
 ## 测试
 
-    py -m unittest discover -s tests -v
+    python -m unittest discover -s tests -v
 
-Windows / EndNote 2025 人工验收尚需完成。真实 WOS 与 JCR 数据不提交。
+在已激活的虚拟环境中执行。V1 共 43 个测试用例，合并前 Windows/Linux × Python 3.11/3.13 CI 全部通过；合并后 main CI 及 Windows 本机 43/43 通过。真实 4,000 条 WOS 记录回归结果：3,319 selected、5 review、2 excluded、674 duplicates；shorts 共 13,276 行。详见 [交接说明](docs/HANDOFF.md)。
 
-## Reliability notes
+尚未完成真实含 CR 数据的专项验收、shorts 展示软件实际兼容性测试和 EndNote 2025 实际导入测试。真实 WOS 与 JCR 数据不提交。
+
+## 可靠性说明
 
 输出前检查全部目标文件的路径冲突和已有目录/父路径类型。单个文件使用同目录临时文件和原子替换；多个输出文件并非跨文件事务，若异常中断或磁盘错误，请重新完整执行该命令后再使用输出。原始输入不修改。由 load_config 读取的配置路径也受 shorts/report API 保护。
 report.txt 逐条记录筛选结果以及 JCR 匹配/缺失数量（不含被移除的重复记录）。参考文献 DOI 按 CR 各行提取，保留原始 DOI 拼写和顺序；真实含 CR 样本仍待验收。

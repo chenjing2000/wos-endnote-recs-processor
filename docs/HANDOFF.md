@@ -1,22 +1,76 @@
-# V1 handoff
+# V1 开发交接说明
 
-Development branch: feature/wos-records-v1.
-Scope: WOS plus generation-only shorts display conversion. Shorts parsing, citation graph and EndNote Tagged are deliberately deferred.
-User-approved JCR data year: 2025; 86 supplied journals, not committed.
-Copy JCR.txt to data/JCRZKY.txt locally.
-Approved group_refs and properwords are in data/.
-Acceptance: run unit tests, then process the four actual savedrecs files locally.
-Expected raw count 4000; distinct UT 3327; prior analysis suggested 3326 after DOI dedup, subject to conflict review.
-All records must appear in exactly one of selected/review/excluded/duplicates for the combined workflow.
-Import selected.txt into EndNote 2025 and verify count, titles and abstracts.
-Do not merge before user acceptance.
+## 1. 当前正式状态
 
-User confirmed existing WOS execution and output generation. Default output paths now follow the input directory. The new shorten command writes legacy four-line display files beside input by default; verify actual display application compatibility and CR-containing real sample separately. No IF or JCR tags added to WOS.
+- 仓库：[chenjing2000/wos-endnote-recs-processor](https://github.com/chenjing2000/wos-endnote-recs-processor)
+- 本地目录：`E:\pywork\wos-endnote-recs-processor`
+- 版本：0.1.0；Python 3.11+；标准库运行时依赖。
+- 正式业务代码基线：`c452d89e81818446214e51078b2df1454be1b3a8`。
+- PR [#1](https://github.com/chenjing2000/wos-endnote-recs-processor/pull/1) 已 Squash Merge；合并前验收提交 `24bc93eb8e1f4a4406170134ea802b3de0b273cc`。
+- 合并前后文件树一致：`4bb36fa13357cfb649daae0b536490c2d1e92471`（文档后续更新不改变业务源码）。
+- 本地与远端开发分支 feature/wos-records-v1 已删除，远端核实仅 main；用户报告清理后本地 main 与 origin/main 同步、工作区干净。
+- V1 正式结束，后续文档提交不属于业务代码变更。下一阶段从 main 开始，先讨论再开发。
 
-## User acceptance baseline (a89fc06)
+## 2. 已交付能力
 
-Windows local: 32/32 tests passed (0.419 s). Both remote CI workflows passed.
-Real input: 4000 records, 3 missing DOI, 0 missing UT, 0 with CR.
-Combined filter: 3319 selected, 5 review, 2 excluded, 674 duplicates; 3326 retained after deduplication. Count conservation verified. Same DOI/title with different UT was logged.
-Shorts: 3319 records, 3319 missing CR, 1950 missing JCR (1369 matched). Default output directory followed source directory. Local JCR file loaded.
-Final review hardens path preflight, configuration protection, malformed framing, report coverage and display journal casing; synthetic CR tests cover DOI punctuation and line boundaries. Re-run on the same input after final fixes; counts are expected to remain unchanged, not yet reverified. Real CR-bearing export, display app and EndNote 2025 import remain manual acceptance items.
+WOS plain-text records 读取、输出、合并、DOI/UT 去重、期刊/关键词/年份/引用/文献类型筛选、字段精简、独立 shorts 生成、Python API 和 CLI。默认输出位置跟随输入目录，-o/--output 保留 Path 类型并支持显式覆盖。WOS 不增加 IF 和 JCR 字段。模块设计见 [DESIGN.md](DESIGN.md)。
+
+配置目录 data/：group_refs.txt、properwords.txt 为已确认版本；JCRZKY.example.txt 为格式示例。实际 2025 年 JCRZKY.txt（用户提供 86 种期刊）及真实 WOS 数据仅在本地使用，不提交。将 JCR.txt 复制为 data/JCRZKY.txt。
+
+## 3. 验收记录
+
+| 阶段 | 结果 |
+|---|---|
+| a89fc06 Windows 本机 | 32/32，0.419 s |
+| 24bc93e Windows/Linux CI，Python 3.11/3.13 | 43/43 × 4 = 172/172，[CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48290251412) |
+| 24bc93e Windows 本机 | 43/43，0.561 s |
+| c452d89 main CI | [通过](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48292046405) |
+| c452d89 合并后 Windows 本机 | 43/43，0.569 s |
+
+真实数据回归（四份 savedrecs 文件，统计日期 2026-12-09，整改前后数量一致）：
+
+| 项目 | 数量 |
+|---|---:|
+| 原始记录 | 4000 |
+| 缺失 DOI / UT / 含 CR | 3 / 0 / 0 |
+| 重复记录 | 674 |
+| 去重后记录 | 3326 |
+| selected | 3319 |
+| review | 5 |
+| excluded | 2 |
+| 全部去重后 JCR 匹配 / 缺失 | 1369 / 1957 |
+| selected shorts 记录 | 3319 |
+| selected shorts 缺失 CR / JCR | 3319 / 1950 |
+| selected shorts 行数 | 13276 |
+
+数量守恒：3319 + 5 + 2 + 674 = 4000。相同 DOI、标题但不同 UT 的记录已正确记入报告。真实数据默认输出至 E:\LOAD\output；期刊 Cybernetics-Systems 大小写修正通过，四行格式检查通过。
+
+## 4. 本地复验
+
+在仓库根目录的已激活虚拟环境中运行：
+
+```powershell
+git pull --ff-only
+python -m unittest discover -s tests -v
+$wosdir = "E:\LOAD"
+$config = "$PWD\data"
+wos-recs filter "$wosdir\savedrecs*.txt" --deduplicate --config "$config" --reference-date 2026-12-09
+wos-recs shorten "$wosdir\output\selected.txt" --config "$config" --reference-date 2026-12-09
+(Get-Content "$wosdir\output\selected-shorts.txt" -Encoding UTF8).Count
+```
+
+预期 43 个测试全部通过，真实输入及配置不变时处理数量与上表一致。命令中的路径按实际情况调整。
+
+## 5. 剩余验证与限制
+
+- 真实含 CR 的 WOS 导出样本尚未验收；已通过构造样本的 DOI 提取与边界回归测试。
+- shorts 展示软件实际兼容性、EndNote 2025 实际导入尚未验证。用户同意在这些补充验收之前合并 V1，不将其记录为已通过。
+- 标题特殊 HTML/公式替换未完全迁移旧 MATLAB 规则。
+- 单文件原子替换；多输出不是完整事务，异常中断后需重跑。
+- 不在没有明确收益的情况下继续重构 V1。
+
+## 6. 下一阶段
+
+EndNote Tagged records 处理尚未开发。先研究旧 MATLAB 实现及用户实际 EndNote 2025 导出样本，再讨论读写、字段映射、JCR/IF 补充及筛选需求。保持 WOS 记录不增加 IF/JCR 字段；在 EndNote records 阶段重新引用本地 JCRZKY.txt。复用现有 config.py、历史引用指标算法及适用的基础功能。尚未决定的字段映射不得提前固化。shorts 读取/分析与引用网络不自动纳入下一阶段。
+
+开发遵循最小修改、清晰模块职责、不提前增加实体；采用独立开发分支及英文 commit message，CI 和用户实机验收后再合并。
