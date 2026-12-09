@@ -116,7 +116,11 @@ def normalize_title(title, config):
     for word in config.properwords:
         if len(word) >= 2:
             candidates.setdefault(word.casefold(), set()).add(word)
-    all_caps = title.isupper()
+    plain_words = [m[0] for m in _TITLE_TOKEN.finditer(title)
+                   if m[0].isalpha() and not (
+                       len(m[0]) == 1 and m.end() < len(title)
+                       and title[m.end()] in "∞₂₁₀₃₄₅₆₇₈₉")]
+    all_caps = bool(plain_words) and all(word.isupper() for word in plain_words)
 
     def restore(match):
         word = match[0]
