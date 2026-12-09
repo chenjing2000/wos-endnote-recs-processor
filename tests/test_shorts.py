@@ -36,7 +36,7 @@ class ShortsTests(unittest.TestCase):
             write_wos([fixture(),WosRecord(("PT J","TI Test","ER"))],p)
             original=p.read_bytes()
             r=shorten_wos_records(p,config=config(),reference_date=date(2026,12,9))
-            self.assertEqual(r.path,p.with_name("selected-shorts.txt"))
+            self.assertTrue(r.path.samefile(p.with_name("selected-shorts.txt")))
             self.assertEqual((r.records,r.missing_cr,r.missing_jcr),(2,1,1))
             b=r.path.read_bytes()
             self.assertFalse(b.startswith(b"\xef\xbb\xbf"))
