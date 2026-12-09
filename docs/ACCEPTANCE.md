@@ -39,11 +39,11 @@
 
 按照 ENDNOTE-DEPLOYMENT.md 的菜单路径及构造样本建立两个空白临时库。将两个真实存在的 PDF 复制到独立测试目录，使用与构造样本 Title 完全匹配的文件名（可放不同子目录），不要改动原件。若 WOS 原始样本或构造样本中有合法 TC，以下用当前配置更新 IF/JQ，EndNote 用 %= 更新 AAC：
 
-    records enrich "E:\LOAD\wos-test.txt" --config data --reference-date 2026-12-09
-    records enrich "E:\LOAD\endnote-test.txt" --config data --reference-date 2026-12-09
-    records attach "E:\LOAD\output\enriched.txt" --pdf-dir "E:\TestPapers" --recursive
+    records enrich "E:\LOAD\wos-test.txt" --config data --reference-date 2026-12-09 -o "E:\LOAD\acceptance\wos\enriched.txt"
+    records enrich "E:\LOAD\endnote-test.txt" --config data --reference-date 2026-12-09 -o "E:\LOAD\acceptance\endnote\enriched.txt"
+    records attach "E:\LOAD\acceptance\endnote\enriched.txt" --pdf-dir "E:\TestPapers" --recursive -o "E:\LOAD\acceptance\endnote\attached.txt"
 
-注意两次 enrich 的默认输出同名，应分别执行、分别保存或使用 -o 指定不同输出名和目录。attach 仅使用 EndNote enriched 文件；确保测试记录没有已有非空附件字段。具体期刊 IF/JQ 应等于实际配置；2020 年 TC=60、参考日期 2026-12-09 时 AAC=7.5，WOS 导入不写 AAC。未匹配期刊保留原值并报告。真实数据没有 %= 时不要求 AAC 非空。
+两次 enrich 使用独立输出目录，避免题录与报告相互覆盖。attach 仅使用 EndNote enriched 文件；确保测试记录没有已有非空附件字段。具体期刊 IF/JQ 应等于实际配置；2020 年 TC=60、参考日期 2026-12-09 时 AAC=7.5，WOS 导入不写 AAC。未匹配期刊保留原值并报告。真实数据没有 %= 时不要求 AAC 非空。
 
 使用 ISI-CE-WoS-Literature-2025 导入 WOS；使用 EndNote-Import-Literature-2025 导入 EndNote 文件；检查作者、题名、期刊、年份、DOI、UT、IF、JCR、TC、AAC、关键词、Notes、两个附件均可打开。分别使用 EndNote-Export-Literature-2025 导出 TXT，核对标签与续行；将导出文件交给 records info 检查。无需将实际 PDF 或文献库上传。
 

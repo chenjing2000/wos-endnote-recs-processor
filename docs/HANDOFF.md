@@ -1,4 +1,15 @@
-# V1 开发交接说明
+# 开发交接说明
+
+## 当前 V2 开发状态（2026-12-09）
+
+- 开发分支：`feature/endnote-records-v2`；版本 0.2.0；PR #2 保持 Draft，main 仍为 V1。
+- E0–E6 已完成；E7 代码审查整改与 CI 通过，真实数据完整回归及 Windows/EndNote 实机验收纳入 E8，尚未执行。
+- E7 最终业务代码提交：`52a03a9c1facb838e00fe68e4f9a52f9c89b99e6`；[CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48331502575) Windows 3.11/3.13 各 168/168，Linux 3.11/3.13 各 167 通过、1 项 Windows junction 测试按设计跳过，均无失败。
+- E8 执行 [ACCEPTANCE.md](ACCEPTANCE.md)，验收通过之前不合并。
+
+以下 V1 内容及各阶段记录为历史基线，最新状态以上方为准。
+
+# V1 历史交接说明
 
 ## 1. 当前正式状态
 
@@ -132,4 +143,4 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 
 ## 15. E7 综合审查（第二批）
 
-修正全大写标题夹混合大小写术语、紧凑公式和 HTML 上下标，增加 IFAC/AI 期刊缩写；拒绝 EndNote 内嵌不完整 WOS 文件头、JCR 非普通文件路径；PDF 文件签名误判边界收紧。新增 7 项专项/验收脚本测试。新增 tests/real_data_regression.py 与 docs/ACCEPTANCE.md，用户本机执行真实 WOS、EndNote、PDF 及展示软件验收。已独立核对当前会话真实样本原始内容：RL2026.txt 1087 条、第二份 18 条，全部 Journal Article，均无新版 %=，无重复 %T/%R/%M；不迁移旧指标。当前容器无法连接 GitHub 拉取完整源码，未以 E7 程序重新执行真实样本回归；4000 条 WOS 和实际 JCR 文件未取得。CI 待核实，E8 未执行，不合并 PR。
+修正全大写标题夹混合大小写术语、紧凑公式和 HTML 上下标，增加 IFAC/AI 期刊缩写；拒绝 EndNote 内嵌不完整 WOS 文件头、JCR 非普通文件路径；PDF 文件签名误判边界收紧。新增 7 项专项/验收脚本测试。新增 tests/real_data_regression.py 与 docs/ACCEPTANCE.md，用户本机执行真实 WOS、EndNote、PDF 及展示软件验收。已独立核对当前会话真实样本原始内容：RL2026.txt 1087 条、第二份 18 条，全部 Journal Article，均无新版 %=，无重复 %T/%R/%M；不迁移旧指标。当前容器无法连接 GitHub 拉取完整源码，未以 E7 程序重新执行真实样本回归；4000 条 WOS 和实际 JCR 文件未取得。[最终 CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48331502575) 已通过：Windows 两个版本各 168/168；Linux 两个版本各 167 通过、1 跳过（Windows junction 专项），共 670 通过、2 跳过、0 失败。E7 代码整改及 CI 完成；真实数据回归转入 E8，E8 未执行，不合并 PR。
