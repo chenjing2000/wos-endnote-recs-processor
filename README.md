@@ -1,6 +1,6 @@
 # WOS EndNote Records Processor (V1)
 
-第一版仅处理 Web of Science plain-text records，不处理 EndNote Tagged records 或 shorts.txt。
+第一版仅处理 Web of Science plain-text records，支持生成展示用 shorts.txt，暂不处理 EndNote Tagged records、shorts 读写分析或引用网络。
 Python 3.11+，运行时仅使用标准库。
 
 ## 安装（Windows PowerShell）
@@ -35,6 +35,24 @@ ignore.a 默认复核；b/c 默认标记。--ignore-a/b/c 可设置 keep/review/
 输出文件覆盖同名输出，但拒绝覆盖输入文件（CLI 对所有输入预检查）。
 字段精简单独执行；默认 filter 不修改记录内容。
 CLI --tags 可指定要删除的字段，不允许删除结构标记。
+
+## 默认输出位置
+
+保留 -o / --output 的 Path 参数类型。省略时 filter 输出至输入目录/output，
+merge、deduplicate、strip-fields 分别输出至输入目录/output/total.txt、unique.txt、stripped.txt。
+显式指定的相对路径仍相对于当前工作目录；绝对路径直接使用。跨输入目录时必须显式指定输出。
+shorten 接受单个 WOS 文件，默认输出在输入文件旁，命名为 <stem>-shorts.txt。
+
+    wos-recs filter "E:\Research\savedrecs*.txt" --deduplicate --config data
+    wos-recs shorten "E:\Research\output\selected.txt" --config data
+    wos-recs shorten "E:\Research\output\selected.txt" -o "D:\Results\shorts.txt" --config data
+
+shorts 格式为四行，UTF-8 无 BOM / CRLF，按输入顺序全部转换，不筛选。
+IF 和分区仅在 shorts 输出中查询并写入，WOS 输出保持原始字段。
+缺失 CR 时第二行留空，缺失 JCR 时两个位置留空。CLI 输出缺失数量。
+历史引用指标共用 legacy_citation_score；可通过 --reference-date 固定统计日期。
+标题使用保守的专有词恢复及句首大写，期刊沿用原 journalcase 规则。
+未实现旧 MATLAB 特殊 HTML/公式替换，不影响原始 WOS。
 
 ## Python API
 

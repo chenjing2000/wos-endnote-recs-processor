@@ -76,9 +76,18 @@ def load_config(folder, *, jcr_year=2025):
 
 
 def normalize_title(title, config):
-    """Optional conservative display normalization; never changes source records."""
-    # Preserve existing mixed case; restore unambiguous dictionary entries only.
-    words = {w.casefold(): w for w in config.properwords if len(w) >= 4
-             and not w.isupper()}
-    return re.sub(r"\b[\w-]+\b", lambda m: words.get(m[0].casefold(), m[0])
-                  if m[0].islower() else m[0], title)
+    """Sentence case for display only; preserve existing acronyms and mixed case."""
+    candidates = {}
+    for word in config.properwords:
+        if len(word) >= 3:
+            candidates.setdefault(word.casefold(), set()).add(word)
+    def restore(match):
+        word = match[0]
+        choices = candidates.get(word.casefold(), set())
+        if word.isupper() and len(word) >= 2 or (not word.islower() and not word.istitle()):
+            return word
+        if len(choices) == 1:
+            return next(iter(choices))
+        return word.lower()
+    title = re.sub(r"[^\W\d_]+", restore, title)
+    return title[:1].upper() + title[1:]

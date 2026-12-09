@@ -92,6 +92,52 @@ class FilterResult:
     jcr_loaded: bool = False
 
 
+def check_journal(r, options, config, allowed_journals, denied_journals, uses_jcr, action, require, reject):
+    key = journal_key(r.text("SO"))
+    group = config.journals.get(key)
+    metrics = config.metrics.get(key)
+    if options.journal_groups and group not in options.journal_groups:
+        reject.append("journal group not selected")
+    if group in options.exclude_groups or key in denied_journals:
+        reject.append("excluded journal/group")
+    if allowed_journals and key not in allowed_journals:
+        reject.append("journal not selected")
+    if metrics is None:
+        action(options.missing_jcr if uses_jcr else "keep",
+               "JCR journal missing" if config.jcr_loaded else "JCR file missing")
+    else:
+        impact, q = metrics
+        require(impact,options.min_impact_factor,options.max_impact_factor,"JIF")
+        if options.quartiles and q not in options.quartiles:
+            reject.append("JCR quartile not selected")
+    return group, metrics
+
+
+def check_citations(r, options, require):
+    py, tc = r.integer("PY"), r.integer("TC")
+    require(py,options.min_year,options.max_year,"PY")
+    require(tc,options.min_citations,None,"TC")
+    require(legacy_citation_score(tc,py,options.reference_date),
+            options.min_legacy_citation_score,None,"legacy citation score")
+
+
+def check_keywords(r, options, include, exclude, ignores, action, reject, review):
+    title = normalize_text(r.text("TI"))
+    for g in "abc":
+        matched = hits(ignores[g],[title])
+        if matched:
+            action(getattr(options,"ignore_"+g),f"ignore.{g}: "+", ".join(matched))
+    included = hits(include,[normalize_text(r.text(t)) for t in options.include_fields])
+    if include and not included:
+        if not any(r.text(t) for t in options.include_fields):
+            review.append("missing inclusion fields")
+        else:
+            reject.append("no inclusion keyword")
+    matched = hits(exclude,[normalize_text(r.text(t)) for t in options.exclude_fields])
+    if matched:
+        reject.append("excluded keyword: "+", ".join(matched))
+
+
 def filter_wos(records, options, config, *, conflicts=()):
     options.validate()
     result = FilterResult(options=options, jcr_year=config.jcr_year,
@@ -121,28 +167,9 @@ def filter_wos(records, options, config, *, conflicts=()):
             elif (low is not None and value < low) or (high is not None and value > high):
                 reject.append(label+" outside range")
 
-        key = journal_key(r.text("SO"))
-        group = config.journals.get(key)
-        metrics = config.metrics.get(key)
-        if options.journal_groups and group not in options.journal_groups:
-            reject.append("journal group not selected")
-        if group in options.exclude_groups or key in denied_journals:
-            reject.append("excluded journal/group")
-        if allowed_journals and key not in allowed_journals:
-            reject.append("journal not selected")
-        if metrics is None:
-            action(options.missing_jcr if uses_jcr else "keep",
-                   "JCR journal missing" if config.jcr_loaded else "JCR file missing")
-        else:
-            impact, q = metrics
-            require(impact,options.min_impact_factor,options.max_impact_factor,"JIF")
-            if options.quartiles and q not in options.quartiles:
-                reject.append("JCR quartile not selected")
-        py, tc = r.integer("PY"), r.integer("TC")
-        require(py,options.min_year,options.max_year,"PY")
-        require(tc,options.min_citations,None,"TC")
-        require(legacy_citation_score(tc,py,options.reference_date),
-                options.min_legacy_citation_score,None,"legacy citation score")
+        group, metrics = check_journal(r, options, config, allowed_journals,
+                                       denied_journals, uses_jcr, action, require, reject)
+        check_citations(r, options, require)
         types = {t.strip().casefold() for t in r.text("DT").split(";") if t.strip()}
         if options.exclude_retracted and "retracted publication" in types:
             reject.append("retracted publication")
@@ -151,20 +178,7 @@ def filter_wos(records, options, config, *, conflicts=()):
                 review.append("missing DT")
             elif not types.intersection(t.casefold() for t in options.document_types):
                 reject.append("document type not selected")
-        title = normalize_text(r.text("TI"))
-        for g in "abc":
-            matched = hits(ignores[g],[title])
-            if matched:
-                action(getattr(options,"ignore_"+g),f"ignore.{g}: "+", ".join(matched))
-        included = hits(include,[normalize_text(r.text(t)) for t in options.include_fields])
-        if include and not included:
-            if not any(r.text(t) for t in options.include_fields):
-                review.append("missing inclusion fields")
-            else:
-                reject.append("no inclusion keyword")
-        matched = hits(exclude,[normalize_text(r.text(t)) for t in options.exclude_fields])
-        if matched:
-            reject.append("excluded keyword: "+", ".join(matched))
+        check_keywords(r, options, include, exclude, ignores, action, reject, review)
         if id(r) in conflict_ids:
             review.append("DOI/UT identity conflict")
         for tag in ("DI","UT","AB"):
