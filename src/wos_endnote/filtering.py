@@ -50,7 +50,7 @@ class FilterOptions:
                 raise ValueError(f"Invalid action: {name}")
         if self.missing_jcr == "off":
             raise ValueError("missing_jcr must be keep, review or exclude")
-        if set(self.journal_groups + self.exclude_groups) - {"A","B","C"}:
+        if (set(self.journal_groups) | set(self.exclude_groups)) - {"A","B","C"}:
             raise ValueError("Journal groups must be A, B or C")
         if set(self.quartiles) - {1,2,3,4}:
             raise ValueError("Quartiles must be 1..4")

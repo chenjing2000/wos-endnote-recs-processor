@@ -60,3 +60,6 @@ class FilteringTests(unittest.TestCase):
             r=filter_wos([rec()],FilterOptions(),config())
             write_report(r,p)
             self.assertIn("Selected: 1",p.read_text())
+
+    def test_list_options(self):
+        self.assertEqual(len(filter_wos([rec()],FilterOptions(journal_groups=["A"]),config()).selected),1)

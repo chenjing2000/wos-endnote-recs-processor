@@ -87,7 +87,8 @@ def main(argv=None):
             print(f"Unique: {len(d.unique)}; duplicates: {len(d.duplicates)}; conflicts: {len(d.conflicts)}")
         elif a.command == "strip-fields":
             tags = a.tags or load_config(a.config,jcr_year=a.jcr_year).tags
-            write_wos(remove_fields(records,tags),a.output,inputs=inputs)
+            protected = inputs + ([] if a.tags else [a.config/n for n in ("group_refs.txt","properwords.txt","JCRZKY.txt")])
+            write_wos(remove_fields(records,tags),a.output,inputs=protected)
         else:
             config = load_config(a.config,jcr_year=a.jcr_year)
             if not config.jcr_loaded:
@@ -102,7 +103,7 @@ def main(argv=None):
             result = filter_wos(d.unique if d else records,options,config,
                                 conflicts=d.conflicts if d else ())
             outputs = [a.output/(name+".txt") for name in ("selected","review","excluded","duplicates","report")]
-            check_outputs(outputs,inputs)
+            check_outputs(outputs,inputs+[a.config/n for n in ("group_refs.txt","properwords.txt","JCRZKY.txt")])
             duplicates = d.duplicates if d else []
             for path,rs in zip(outputs,[result.selected,result.review,result.excluded,duplicates]):
                 write_wos(rs,path,inputs=inputs)

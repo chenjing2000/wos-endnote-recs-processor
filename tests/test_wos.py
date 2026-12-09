@@ -62,3 +62,12 @@ class WosTests(unittest.TestCase):
         self.assertNotIn("C1",s.fields)
         self.assertEqual(s.text("XX"),"unknown")
         with self.assertRaises(ValueError): remove_fields([r],["PT"])
+
+    def test_same_ut_title_conflict(self):
+        result = deduplicate([rec(),rec(title="Different title")])
+        self.assertEqual(len(result.conflicts),2)
+    def test_retracted_duplicate_retained(self):
+        original=rec(extra=("CR reference",))
+        newer=rec()
+        newer=WosRecord(tuple("DT Article; Retracted Publication" if x.startswith("DT ") else x for x in newer.raw_lines))
+        self.assertEqual(deduplicate([original,newer]).unique,[newer])

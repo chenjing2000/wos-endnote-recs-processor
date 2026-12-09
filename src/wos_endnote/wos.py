@@ -117,8 +117,7 @@ def write_wos(records, path, *, inputs=()):
     records = list(records)
     check_outputs([path], [*inputs, *(r.source for r in records)])
     body = "FN Clarivate Analytics Web of Science\r\nVR 1.0\r\n"
-    for r in records:
-        body += "\r\n".join(r.raw_lines) + "\r\n\r\n"
+    body += "".join("\r\n".join(r.raw_lines) + "\r\n\r\n" for r in records)
     atomic_text(path, body + "EF\r\n", "utf-8-sig")
 
 
@@ -183,13 +182,16 @@ def deduplicate(records):
         dois = {normalize_doi(records[i].text("DI")) for i in indices} - {""}
         uts = {records[i].text("UT").casefold() for i in indices} - {""}
         titles = {title_key(records[i].text("TI")) for i in indices}
-        if len(dois) > 1 or (len(uts) > 1 and (len(titles) != 1 or "" in titles)):
+        if (len(dois) > 1 or len(titles - {""}) > 1
+                or (len(uts) > 1 and "" in titles)):
             retained.extend(indices)
             conflicts.extend(indices)
             notes.append("Identity conflict: " + ", ".join(
                 f"{records[i].source}:{records[i].line}" for i in indices))
             continue
-        best = max(indices, key=lambda i: quality(records[i]))
+        best = max(indices, key=lambda i: ("retracted publication" in {
+            t.strip().casefold() for t in records[i].text("DT").split(";")},
+            quality(records[i])))
         retained.append(best)
         removed.extend(i for i in indices if i != best)
         if len(uts) > 1:
