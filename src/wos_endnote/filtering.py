@@ -1,22 +1,14 @@
 """Deterministic selection, review and exclusion without rewriting source fields."""
 from dataclasses import dataclass, field, asdict
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
-from pathlib import Path
 from collections import Counter
 import re
 import math
 import json
 import unicodedata
 from .config import journal_key
-from .wos import atomic_text, check_outputs
+from .wos import atomic_text, check_outputs, legacy_citation_score
 
-def legacy_citation_score(tc, py, reference_date=None):
-    reference_date = reference_date or date.today()
-    if tc is None or py is None or tc < 0 or py <= 0:
-        return None
-    gap = reference_date.year + 1 + (reference_date.month > 10) - py
-    return float((Decimal(tc)/Decimal(gap)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)) if gap > 2 else tc
 
 
 @dataclass
