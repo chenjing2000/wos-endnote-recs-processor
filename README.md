@@ -1,4 +1,6 @@
-# WOS EndNote Records Processor (V1)
+# WOS EndNote Records Processor
+
+> 当前已实现 V1 (0.1.0)；V2 设计及拟议命令见文末。
 
 V1（0.1.0）已完成开发、综合整改、Windows 实机回归及 PR #1 合并。当前维护分支为 main。
 本阶段仅处理 Web of Science plain-text records，支持生成展示用 shorts.txt，暂不处理 EndNote Tagged records、shorts 读写分析或引用网络。
@@ -77,3 +79,42 @@ write_wos / write_report 的 inputs 参数应传入全部原始输入路径，�
 
 输出前检查全部目标文件的路径冲突和已有目录/父路径类型。单个文件使用同目录临时文件和原子替换；多个输出文件并非跨文件事务，若异常中断或磁盘错误，请重新完整执行该命令后再使用输出。原始输入不修改。由 load_config 读取的配置路径也受 shorts/report API 保护。
 report.txt 逐条记录筛选结果以及 JCR 匹配/缺失数量（不含被移除的重复记录）。参考文献 DOI 按 CR 各行提取，保留原始 DOI 拼写和顺序；真实含 CR 样本仍待验收。
+
+
+## V2 命令速查（设计目标，尚未实现）
+
+本分支目前仍运行 V1，以下命令不能当作已交付功能。V2 完成后唯一入口为 records，自动识别 WOS 或 EndNote；旧 wos-recs 将移除。安装仍为 python -m pip install -e .。EndNote 配置见 [部署手册](docs/ENDNOTE-DEPLOYMENT.md)。
+
+| 命令 | 用途 | 默认输出 |
+|---|---|---|
+| info | 统计文献 | 终端 |
+| merge | 合并同格式文件 | output/total.txt |
+| deduplicate | DOI/UT 查重 | output/unique.txt |
+| filter | 条件筛选 | output/selected.txt、review.txt、excluded.txt、duplicates.txt、report.txt |
+| strip-fields | 删除指定字段 | output/stripped.txt |
+| format | 标题及期刊标准化 | output/formatted.txt |
+| enrich | WOS IF/JQ 或 EndNote IF/JCR/AAC 更新 | output/enriched.txt |
+| shorten | 四行 shorts | 输入同级 <stem>-shorts.txt |
+| attach | EndNote 附件关联 | output/attached.txt、attachment-report.txt |
+
+```powershell
+records info "E:\LOAD\RL2026.txt"
+records merge "E:\LOAD\savedrecs*.txt"
+records deduplicate "E:\LOAD\RL2026.txt"
+records filter "E:\LOAD\RL2026.txt" --deduplicate --groups A B --quartiles 1 2 --config data
+records strip-fields "E:\LOAD\RL2026.txt" --tags "%Z"
+records format "E:\LOAD\RL2026.txt" --config data
+records format "E:\LOAD\savedrecs.txt" --title
+records enrich "E:\LOAD\savedrecs.txt" --config data
+records enrich "E:\LOAD\RL2026.txt" --config data
+records shorten "E:\LOAD\RL2026.txt" --config data
+records attach "E:\LOAD\RL2026.txt" --pdf-dir "E:\Papers"
+records attach "E:\LOAD\RL2026.txt" --pdf-dir "E:\Papers" --recursive
+```
+
+- info：查看总数、关键字段缺失等；merge：同格式多文件，支持通配符；deduplicate：去重，不删除身份冲突记录，支持 --duplicates 和 --report。
+- filter：默认不去重；--deduplicate 启用。--groups/--exclude-groups、--journals/--exclude-journals、--quartiles、--min-impact-factor/--max-impact-factor、--min-year/--max-year、--min-citations、--min-legacy-citation-score、--include-words/--exclude-words、--include-fields/--exclude-fields、--document-types；--ignore-a/b/c keep/review/exclude/off，默认 a review、b/c keep；--missing-jcr keep/review/exclude，默认 keep；--keep-retracted 取消默认排除撤稿；--reference-date YYYY-MM-DD 固定引用计算日期。关键词字段参数的跨格式名称在实现时核实并更新 README。
+- strip-fields：--tags 指定输入格式的原生标签；WOS 默认使用 tags.ignore，EndNote 未配置默认删除字段时不默认删除。format：默认标题与期刊同时标准化；--title 或 --journal 单独执行。
+- enrich：重新查 JCRZKY.txt；WOS 写 IF/JQ，不写 AAC；EndNote 写 %3/%4/%#，引用次数不修改。未匹配保留旧值并报告。shorten：单文件，保留原四行格式。
+- attach：--pdf-dir 必须指定；默认只查当前目录，--recursive 查所有子目录；精确匹配，全部匹配 PDF 写入无附件题录。保留已有附件。
+- 输出命令使用 -o/--output 覆盖默认输出路径；filter 指定输出目录，其余指定文件；跨目录多输入必须显式指定。--config 默认 data，--jcr-year 和 --reference-date 适用于相应指标命令。最终参数及 help 以实现与测试为准。无一键处理命令，无手动格式参数。

@@ -74,3 +74,12 @@ wos-recs shorten "$wosdir\output\selected.txt" --config "$config" --reference-da
 EndNote Tagged records 处理尚未开发。先研究旧 MATLAB 实现及用户实际 EndNote 2025 导出样本，再讨论读写、字段映射、JCR/IF 补充及筛选需求。保持 WOS 记录不增加 IF/JCR 字段；在 EndNote records 阶段重新引用本地 JCRZKY.txt。复用现有 config.py、历史引用指标算法及适用的基础功能。尚未决定的字段映射不得提前固化。shorts 读取/分析与引用网络不自动纳入下一阶段。
 
 开发遵循最小修改、清晰模块职责、不提前增加实体；采用独立开发分支及英文 commit message，CI 和用户实机验收后再合并。
+
+
+## 7. V2 设计交接（2026-12-09）
+
+V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-records-v2。最新约定见 DESIGN.md 的 V2 章节（替代第 6 节旧计划中不写 WOS 指标的限制），部署手册见 ENDNOTE-DEPLOYMENT.md，README 有明确标记的 V2 拟议命令速查。
+
+用户已配置三个自定义文件：ISI-CE-WoS-Literature-2025.enf、EndNote-Import-Literature-2025.enf、EndNote-Export-Literature-2025.ens；Reference Types Custom 3/4/5/8 已确认。实机截图证明 WOS IF/JQ/TC 导入且 AAC 空白；EndNote %3/%4/%#/%= 导入、再导出、两位作者、多行关键词、双附件导入及打开成功。再导出附件为一个 %> 后接 file:// 路径续行；Notes 换行被 EndNote 合并为空格。Python 写入新附件仍每条 %>。WOS 再导出原文及更大规模验收未提供；实际 .enf/.ens/XML 文件未取得，RefTypeTable.xml 备份尚待用户确认。旧指标不迁移。
+
+后续：E1 格式识别及读写；E2 统一接口/查重；E3 筛选/统计/字段精简；E4 标题期刊及指标更新；E5 附件；E6 shorts/records CLI；E7 审查与 CI；E8 本机验收及合并。尚未编写 V2 业务代码。保持旧 WOS 回归结果，更新 README 的实际参数与测试结果后才能发布。

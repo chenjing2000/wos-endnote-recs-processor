@@ -33,3 +33,33 @@ shorten 接受单个 WOS 文件，默认在其旁生成 <stem>-shorts.txt。IF�
 ## 后续阶段约束
 
 V1 已冻结。EndNote records 开发应独立讨论格式、映射、读写与测试方案后再实施，复用既有配置和引用算法，保持 WOS 原始记录不增加 IF/JCR 字段。不要提前引入未使用的模块或依赖。
+
+---
+
+# V2 设计（已讨论确定，尚未实现）
+
+本节是 0.2.0 的开发目标，覆盖上方 V1 中关于不写 WOS 指标、不处理 EndNote 和旧 CLI 的限制；上方仍是已发布代码基线，不代表 V2 已实现。开发分支 feature/endnote-records-v2。
+
+## 格式与访问
+两种格式独立读写、共享语义属性和算法。识别从第一条题录开始，逐条最多检查十条；每条独立计数：标题 TI/%T、作者 AU或AF/%A、期刊 SO/%B、年份 PY/%D、DOI DI/%R、摘要 AB/%X。非空、有效的不同语义项至少四项且唯一格式才通过；UT 不计，重复标签不重复计。识别不得用 FN/VR/PT/ER/EF 或扩展名作为证据；允许用结构标记定位记录边界，识别后独立完整校验。空文件、前十条均不足、歧义或混合格式报错，无手动格式参数。不要求后续每条都有四项；空输出集合仍可安全写出，但作为新输入无法自动识别时报错。
+
+WosRecord 与 EndNoteRecord 提供 title、authors、journal、year、doi、ut、abstract、keywords、citations、document_types、short_title、volume、issue、pages、article_number、attachments、cited_references 等语义属性；字符串缺失为空、整数为 None、集合为空元组。保留原始标签接口和 WOS API 兼容。EndNote 支持重复标签、所有字段续行（尤其 %K/%Z/%X/%>）、未知字段、BOM/LF/CRLF、空行和 EOF；保留原始字段顺序与内容，修改字段才重写其范围。识别 %9; Early Access 等实际输入形式；不把 Notes 数字推断为指标。Journal Article 使用 %B，%9 为 Type of Article；不将 Book 的 Secondary Title 视为期刊。输入 %J 原样保留，项目业务期刊使用 %B，输出用 %B。
+
+## 共享业务
+统计、同格式合并、DOI/UT 去重及冲突保护、筛选及报告、字段精简、标题及期刊标准化、shorts 均支持两种格式。保留 V1 筛选默认值、数量守恒、关键词匹配、引用算法、路径保护与四行 shorts 规范。去重不按标题自动删除；EndNote 各自有不可替代的笔记、附件等人工数据时保留并复核，不拼接。相同语义字段和条件应得到相同筛选结果。字段精简使用各自标签，保留结构字段；EndNote 未配置默认删除字段时不默认删除。缺失数据不猜测，零与未知区分。
+
+显式 format 默认同时处理标题和期刊；--title / --journal 可单独处理。两种格式共享算法，修复全大写标题、缩写、公式等边界，保护 properwords。EndNote Short Title 缺失或空则生成，原先等于原 Title 则同步更新，独立短标题保留。其他命令不主动改标题/期刊。
+
+## 指标
+WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）；EndNote enrich 写 %3、%4、%#（AAC），原始引用次数来自 %=（WOS TC），原始引用次数不变。WOS 不写 AAC，不取消已有引用指标筛选和 shorts 计算。所有期刊指标重新查 JCRZKY.txt；匹配成功更新，不重复字段；匹配失败保留旧值并报告未刷新，缺失保持缺失。配置缺失或格式错误时 enrich 报错。筛选及 shorts 使用本次查询值，不把旧存储值当作新指标。AAC 复用 V1 legacy_citation_score，原始次数或年份缺失时保留已有 AAC 并报告。XJ/XQ 和旧 MATLAB %1/%2/%[/%^ 指标约定不支持、不迁移；原生字段保留。映射及 EndNote 配置见 ENDNOTE-DEPLOYMENT.md。
+
+## 附件
+仅 EndNote attach；--pdf-dir 指定目录，默认不递归，--recursive 才扫描子目录。一次遍历建立规范化标题→路径列表内存索引。大小写、Unicode、空格、下划线、连字符和常规标点规范化后精确匹配，保留数字、词序和有语义的数学符号；无模糊匹配。已有非空附件原样跳过（不验证或修复旧路径）；无附件时添加全部匹配的不同路径。不同文献身份共享匹配键有歧义时不自动关联并报告。新增每条路径一个 %>，使用绝对路径；读取还支持 EndNote 实机导出的单 %> + file:// 路径续行。扫描失败目录报告，不跟随目录链接/联接点造成循环，不移动、复制、重命名、删除 PDF，不读 PDF 正文。报告统计记录数、匹配记录数、附件数、已有、无匹配、冲突及失败目录；结果确定性排序。
+
+## 模块与命令
+建议 records.py（统一接口、识别及分派）、wos.py、endnote.py（格式读写及字段操作）、deduplication.py、filtering.py、formatting.py、attachments.py、config.py、shorts.py、cli.py。复用公共文件安全、期刊匹配及引用算法；保持模块职责，运行时标准库，pip 安装。唯一 CLI records：info、merge、deduplicate、filter、strip-fields、format、enrich、shorten、attach。移除 wos-recs，不设一键命令，无手动格式参数。不支持跨格式合并/转换、PDF 下载及管理、引用网络、shorts 读取、直接编辑 .enl。
+
+输出路径沿用 V1；新增 formatted.txt、enriched.txt、attached.txt 与 attachment-report.txt 默认 input/output；shorten 同级 <stem>-shorts.txt。禁止覆盖输入、配置及 PDF；单文件原子写，多输出不是事务。全部新接口尚未实现。
+
+## 验收
+保留 V1 43 项及 4000 篇回归（3319 selected、5 review、2 excluded、674 duplicates）；新增识别阈值/第十条/第十一条/混合格式/空文件、两格式等价筛选、真实 EndNote 样本读写、续行及用户数据保护、指标更新与缺失、标题标准化、附件默认非递归及递归/全部匹配/已有跳过/路径续行、shorts 四行、CLI 及 Windows/Linux × Python 3.11/3.13 CI。EndNote 配置的小样本人工验收不等于 Python V2 验收。完成代码审查和 Windows 实机后合并。
