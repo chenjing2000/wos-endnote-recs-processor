@@ -104,4 +104,6 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 
 ## 10. E3 通用筛选、统计及字段精简
 
-新增 filter_records（旧 filter_wos 同一实现）、record_stats、write_records 及通用 remove_fields。筛选用统一语义属性，原 WOS 默认值与报告判定保持；关键词字段支持 title/abstract/keywords 及原生别名，WOS DE/ID 保持独立，EndNote 合并 %K，不推断来源。EndNote 字段精简保留标签大小写，删除完整字段及续行，禁止删除 %0；group_refs.txt 可选 tags.ignore.endnote，未设置则为空，原 tags.ignore 仍仅用于 WOS。统一写出按记录类型分派，空集合须由调用方提供已知源格式（仅用于输出，无手动输入覆盖）。新增 17 项专项测试，CI 待核实。CLI 暂未切换，E4–E8 尚待开发。
+新增 filter_records（旧 filter_wos 同一实现）、record_stats、write_records 及通用 remove_fields。筛选用统一语义属性，原 WOS 默认值与报告判定保持；关键词字段支持 title/abstract/keywords 及原生别名，WOS DE/ID 保持独立，EndNote 合并 %K，不推断来源。EndNote 字段精简保留标签大小写，删除完整字段及续行，禁止删除 %0；group_refs.txt 可选 tags.ignore.endnote，未设置则为空，原 tags.ignore 仍仅用于 WOS。统一写出按记录类型分派，空集合须由调用方提供已知源格式（仅用于输出，无手动输入覆盖）。业务提交 `64bf6a2e734118fae5a6673011341abba2bad09e`。新增 17 项专项测试；[push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48323053429) Windows/Linux × Python 3.11/3.13 各 90/90 通过（累计 360/360，已核对四份日志）。E3 尚未重跑真实文献样本；4000 篇 WOS 回归与用户 Windows 实机验收仍待落实。CLI 暂未切换，E4–E8 尚待开发。
+
+下一阶段 E4：两种格式的论文标题、期刊名称标准化及指标补充，按新版字段约定和 Short Title 规则实施，复用已有配置与引用算法。
