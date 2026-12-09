@@ -83,3 +83,7 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 用户已配置三个自定义文件：ISI-CE-WoS-Literature-2025.enf、EndNote-Import-Literature-2025.enf、EndNote-Export-Literature-2025.ens；Reference Types Custom 3/4/5/8 已确认。实机截图证明 WOS IF/JQ/TC 导入且 AAC 空白；EndNote %3/%4/%#/%= 导入、再导出、两位作者、多行关键词、双附件导入及打开成功。再导出附件为一个 %> 后接 file:// 路径续行；Notes 换行被 EndNote 合并为空格。Python 写入新附件仍每条 %>。WOS 再导出原文及更大规模验收未提供；实际 .enf/.ens/XML 文件未取得，RefTypeTable.xml 备份尚待用户确认。旧指标不迁移。
 
 后续：E1 格式识别及读写；E2 统一接口/查重；E3 筛选/统计/字段精简；E4 标题期刊及指标更新；E5 附件；E6 shorts/records CLI；E7 审查与 CI；E8 本机验收及合并。尚未编写 V2 业务代码。保持旧 WOS 回归结果，更新 README 的实际参数与测试结果后才能发布。
+
+## 8. E1 implementation
+
+Added EndNoteRecord, read_endnote/write_endnote and automatic detect_format/read_records APIs. Recognition uses 4/6 semantic fields, checks at most ten references, does not use framing as evidence. Tagged fields and continuations preserved, including actual attachment export forms. Output uses UTF-8 BOM/CRLF with canonical record separators; record-internal content retained, separator blank lines normalized. Existing WOS source unchanged. Added synthetic regression tests; CI and local real-sample execution pending. E2–E8 remain open; no CLI change yet.
