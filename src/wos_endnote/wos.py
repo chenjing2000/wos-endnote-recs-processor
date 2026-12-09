@@ -164,12 +164,35 @@ def read_wos(paths):
     return records
 
 
+# Configuration filenames are reserved, even for commands that do not load config.
+_RESERVED_OUTPUT_NAMES = {"group_refs.txt", "properwords.txt", "jcrzky.txt",
+                          "jcrzky.example.txt"}
+
+
+def _check_output_kind(path):
+    """Protect PDF and configuration destinations for every writing operation."""
+    raw = Path(path)
+    if raw.is_symlink():
+        raise ValueError(f"Output must not be a symbolic link: {raw}")
+    resolved = raw.resolve()
+    for p in (raw, resolved):
+        if p.suffix.casefold() == ".pdf" or p.name.casefold() in _RESERVED_OUTPUT_NAMES:
+            raise ValueError(f"Protected PDF or configuration output: {p}")
+    if resolved.is_file():
+        # Only inspect the existing destination's signature, not a PDF's body.
+        # A renamed PDF/hard-link can otherwise evade the extension check.
+        with resolved.open("rb") as stream:
+            if b"%PDF-" in stream.read(1024):
+                raise ValueError(f"Output contains a PDF signature: {resolved}")
+    return resolved
+
+
 def check_outputs(paths, inputs=()):
     """Reject output/input collisions, including symlinks and hard links."""
     sources = [Path(p).resolve() for p in inputs if p is not None]
     outputs = []
     for p in paths:
-        p = Path(p).resolve()
+        p = _check_output_kind(p)
         if p.exists() and not p.is_file():
             raise ValueError(f"Output is not a regular file: {p}")
         for ancestor in p.parents:
@@ -185,6 +208,7 @@ def check_outputs(paths, inputs=()):
 
 def atomic_text(path, content, encoding="utf-8"):
     path = Path(path)
+    check_outputs([path])
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = None
     try:
@@ -200,6 +224,8 @@ def atomic_text(path, content, encoding="utf-8"):
 
 def write_wos(records, path, *, inputs=()):
     records = list(records)
+    if not all(isinstance(r, WosRecord) for r in records):
+        raise ValueError("Expected WosRecord objects")
     check_outputs([path], [*inputs, *(r.source for r in records)])
     atomic_text(path, wos_text(records), "utf-8-sig")
 

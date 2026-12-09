@@ -13,6 +13,22 @@ def title_key(value):
     return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
 
 
+_PLACEHOLDERS = frozenset(("", "-", "n/a", "na", "none", "null", "unknown"))
+
+
+def identity_values(record):
+    """Individual native identity values, without concatenating repeated tags."""
+    is_endnote = "%0" in record.fields
+    doi_tag, ut_tag = ("%R", "%M") if is_endnote else ("DI", "UT")
+    dois = {normalize_doi(v) for v in record.fields.get(doi_tag, ())} - _PLACEHOLDERS
+    uts = {v.strip().casefold() for v in record.fields.get(ut_tag, ())} - _PLACEHOLDERS
+    return dois, uts
+
+
+def usable_doi(value):
+    return bool(re.fullmatch(r"10\.[0-9]{4,}/\S+", value))
+
+
 @dataclass
 class DedupResult:
     unique: list
@@ -60,16 +76,16 @@ def deduplicate(records):
             i = parent[i]
         return i
 
+    identities = [identity_values(r) for r in records]
     seen = {}
-    for i, record in enumerate(records):
-        for kind, value in (("UT", record.ut.casefold()),
-                            ("DOI", normalize_doi(record.doi))):
-            if value:
-                key = (kind, value)
-                if key in seen:
-                    parent[root(i)] = root(seen[key])
-                else:
-                    seen[key] = i
+    for i, (dois, uts) in enumerate(identities):
+        for kind, value in ([("UT", v) for v in sorted(uts)] +
+                            [("DOI", v) for v in sorted(dois) if usable_doi(v)]):
+            key = (kind, value)
+            if key in seen:
+                parent[root(i)] = root(seen[key])
+            else:
+                seen[key] = i
     groups = {}
     for i in range(len(records)):
         groups.setdefault(root(i), []).append(i)
@@ -82,11 +98,15 @@ def deduplicate(records):
             f"{records[i].source}:{records[i].line}" for i in indices))
 
     for indices in groups.values():
+        if any(len(identities[i][0]) > 1 or len(identities[i][1]) > 1
+               for i in indices):
+            conflict(indices, "Repeated conflicting DOI/UT")
+            continue
         if len(indices) == 1:
             retained.extend(indices)
             continue
-        dois = {normalize_doi(records[i].doi) for i in indices} - {""}
-        uts = {records[i].ut.casefold() for i in indices} - {""}
+        dois = set().union(*(identities[i][0] for i in indices))
+        uts = set().union(*(identities[i][1] for i in indices))
         titles = {title_key(records[i].title) for i in indices}
         if (len(dois) > 1 or len(titles - {""}) > 1
                 or (len(uts) > 1 and "" in titles)):

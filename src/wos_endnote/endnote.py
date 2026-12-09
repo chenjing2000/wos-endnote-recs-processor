@@ -118,7 +118,7 @@ class EndNoteRecord:
 
     @property
     def citations(self):
-        return self.integer("%=")
+        return self.integer("%=") if self.text("%0").casefold() == "journal article" else None
 
     @property
     def document_types(self):
@@ -151,7 +151,7 @@ class EndNoteRecord:
     def _dedup_protected(self):
         """Conservatively protect non-bibliographic and unknown data verbatim."""
         bibliographic = {
-            "%0", "%A", "%B", "%D", "%G", "%H", "%J", "%K", "%M", "%N",
+            "%A", "%B", "%D", "%G", "%H", "%J", "%K", "%M", "%N",
             "%O", "%P", "%Q", "%R", "%T", "%V", "%W", "%X", "%6", "%7",
             "%8", "%9", "%@", "%]", "%&", "%~",
         }

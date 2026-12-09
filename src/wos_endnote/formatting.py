@@ -11,7 +11,11 @@ def _single_value(record, tag):
     # Repeated WOS entries and continuation lines share the same list; use
     # native record text for WOS. EndNote repeated scalar occurrences may
     # contain distinct user values: leave those untouched.
-    if tag.startswith("%") and len(record.fields.get(tag, ())) > 1:
+    if tag.startswith("%"):
+        if len(record.fields.get(tag, ())) > 1:
+            return None
+    elif sum(line[:2] == tag and not line.startswith("   ")
+             for line in record.raw_lines) > 1:
         return None
     return record.text(tag)
 

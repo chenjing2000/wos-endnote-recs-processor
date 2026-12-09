@@ -6,7 +6,7 @@ from pathlib import Path
 import stat
 import unicodedata
 
-from .deduplication import normalize_doi, title_key
+from .deduplication import identity_values, title_key, usable_doi
 from .records import RecordFormat, format_of_records, replace_fields, write_records
 from .wos import atomic_text, check_outputs
 
@@ -106,15 +106,18 @@ def _same_identity(records):
     A common DOI permits differing UT only under the existing same-title rule.
     A common UT permits missing DOI, but not conflicting nonempty DOI values.
     """
+    values = [identity_values(r) for r in records]
+    if any(len(dois) > 1 or len(uts) > 1 for dois, uts in values):
+        return False
     if len(records) == 1:
         return True
     if len({title_key(r.title) for r in records}) != 1:
         return False
-    dois = [normalize_doi(r.doi) for r in records]
-    uts = [r.ut.casefold() for r in records]
+    dois = [next(iter(d), "") for d, _ in values]
+    uts = [next(iter(u), "") for _, u in values]
     if len(set(dois) - {""}) > 1:
         return False
-    return ((all(dois) and len(set(dois)) == 1) or
+    return ((all(usable_doi(v) for v in dois) and len(set(dois)) == 1) or
             (all(uts) and len(set(uts)) == 1))
 
 
@@ -157,10 +160,12 @@ def attach_records(records, pdf_dir, *, recursive=False):
         values = record.fields.get("%T", ())
         key = pdf_title_key(record.title) if len(values) == 1 else ""
         keys.append(key)
-        if key:
-            groups[key].append(record)
+        # Repeated titles cannot be matched, but can make other candidates ambiguous.
+        for candidate in {pdf_title_key(v) for v in values if v.strip()} - {""}:
+            groups[candidate].append(record)
     ambiguous = {key for key, group in groups.items()
-                 if key in index.by_title and not _same_identity(group)}
+                 if key in index.by_title and (any(len(r.fields.get("%T", ())) != 1 for r in group)
+                    or not _same_identity(group))}
     result = AttachmentResult([], [], index)
     for record, key in zip(records, keys):
         output = record

@@ -125,3 +125,7 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 实现九个 records 子命令及自动格式分派，0.2.0 包版本，移除旧 wos-recs 安装入口，保留 Python API。shorts 使用语义属性，EndNote 第二行空白，实时查询 JCR 与原始引用数据。保留两套原生 tags.ignore 配置，空输出仍用已识别源格式。enrich 和 attach 输出同目录报告。README 改为正式的九命令用法及参数手册。业务提交 `a9d7e2ef16d1c9152e29f3a4b750991bf5cc7777`。新增 15 项 CLI/shorts 测试；[push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48328876153) Windows/Linux × Python 3.11/3.13 各 147/147，累计 588/588，四份日志均 OK，无跳过，已实测安装入口 records。E6 尚未重跑真实 4000 篇 WOS 与 1105 篇 EndNote 数据；用户实际 PDF 目录、Python 输出导入 EndNote、shorts 展示软件仍待验收。E7 综合审查及 E8 本机验收尚未完成，不合并 PR。
 
 下一阶段 E7：全面检查两格式识别/解析、查重身份冲突与用户数据保护、字段及指标、标题公式、PDF 路径保护、CLI 多输出预检及 README 一致性；重点核查所有输出命令对 PDF/配置文件的保护、真实样本回归（可获得时）、实际 Windows junction 保护。修复并新增回归测试，完成 CI 后提供 Windows 本机验收步骤。
+
+## 14. E7 综合审查（第一批）
+
+安全整改：所有输出入口拒绝 PDF 扩展名、已有 PDF 签名、配置保留名、最终输出符号链接；原生 WOS writer 类型校验；重复 DOI/UT 单独处理，冲突整组保留；占位符或无效 DOI 不自动查重；不同 Reference Type 不自动删除，非 Journal Article 不解读 %=；重复 WOS 名称字段保留；附件关联阻止重复身份或标题歧义。新增 14 项专项测试（Windows junction 专项仅 Windows 执行）；CI 待核实。真实数据及最终验收仍待落实。

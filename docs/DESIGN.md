@@ -79,3 +79,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 ### E6 实现细则
 
 统一 records CLI，包版本 0.2.0，保留已有 Python API；自动识别后按源格式写出包括空结果。shorten 仅一个输入，EndNote 无 CR 第二行留空。format 默认标题/期刊均处理，可独立选择；enrich/attach 报告位于输出同目录。README 为命令参数和例子的正式说明。E7/E8 仍待完成。
+
+### E7 安全整改（第一批）
+
+所有输出入口共同保护 PDF 扩展名、已有 PDF 签名和配置文件保留名，最终输出符号链接拒绝，CLI 不先解析最终链接；配置路径参与各命令预检。签名检查只读取已有目标的前 1024 字节，不读 PDF 正文。原生 WOS writer 校验记录类型。DOI/UT 按独立字段值分组；无效 DOI 或占位符不作身份键，重复冲突标识整组保留；不同 EndNote Reference Type 保护。非 Journal Article 不解释 %= 为引用次数。WOS 重复名称字段保留；附件处理不关联重复身份及标题歧义。原 WOS/EndNote 删除标签配置不变。

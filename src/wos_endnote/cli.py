@@ -85,7 +85,7 @@ def parser():
 
 def resolve_output_path(command, inputs, output=None):
     if output is not None:
-        return Path(output).resolve()
+        return Path(output).absolute()
     if command == "shorten":
         return inputs[0].with_name(inputs[0].stem + "-shorts.txt")
     parents = {p.parent for p in inputs}
@@ -98,7 +98,9 @@ def resolve_output_path(command, inputs, output=None):
 
 
 def config_paths(a):
-    return [a.config/n for n in ("group_refs.txt","properwords.txt","JCRZKY.txt")]
+    folder = getattr(a, "config", Path("data"))
+    return [folder/n for n in ("group_refs.txt","properwords.txt","JCRZKY.txt",
+                                "JCRZKY.example.txt")]
 
 
 def read_config(a):
@@ -231,10 +233,10 @@ def main(argv=None):
                     "strip-fields":run_strip_fields,"filter":run_filter,
                     "shorten":run_shorten,"format":run_format,"enrich":run_enrich,
                     "attach":run_attach}
-        handlers[a.command](a,inputs,records)
+        handlers[a.command](a,inputs+config_paths(a),records)
         if a.command != "info":
             print(f"Output: {a.output}")
-    except (OSError,ValueError) as e:
+    except (OSError,ValueError,RuntimeError) as e:
         p.exit(2,f"error: {e}\n")
     return 0
 

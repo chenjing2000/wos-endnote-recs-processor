@@ -62,7 +62,7 @@ V2（0.2.0）开发分支：feature/endnote-records-v2。支持 Web of Science p
     records deduplicate "E:\LOAD\RL2026.txt"
     records deduplicate "E:\LOAD\RL2026.txt" -o "D:\Results\unique.txt" --duplicates "D:\Results\duplicates.txt" --report "D:\Results\dedup-report.txt"
 
-按 DOI 或 UT 连通分组；身份冲突保留。EndNote 保护笔记、附件、自定义字段及其他用户数据，不自动拼接。--duplicates、--report 可覆盖默认同级 <stem>.duplicates.txt、<stem>.report.txt。
+按有效 DOI 或非占位 UT 连通分组；重复冲突标识、身份冲突保留。EndNote 保护笔记、附件、自定义字段及其他用户数据，不自动拼接。--duplicates、--report 可覆盖默认同级 <stem>.duplicates.txt、<stem>.report.txt。
 
 ### 4. filter
 
@@ -133,7 +133,7 @@ WOS 写 IF/JQ，不写 AAC；EndNote Journal Article 写 %3/%4/%#，保留 %= �
 
 ## 安全及限制
 
-输入自动识别：每条六项中至少四项有效，最多检查前十条，不累计，不按扩展名或 UT 判定。空文件、识别失败、混合格式报错。筛选可以写空结果文件；空文件不能再次自动识别。原生输出 UTF-8 BOM / CRLF。输出前检查输入、实际使用配置及多输出路径冲突；附件另保护扫描所得 PDF。单文件原子替换，多文件不是事务，中断后完整重跑。旧 MATLAB 指标不兼容，无一键命令、跨格式转换、PDF 下载、引用网络或 .enl 编辑。
+输入自动识别：每条六项中至少四项有效，最多检查前十条，不累计，不按扩展名或 UT 判定。空文件、识别失败、混合格式报错。筛选可以写空结果文件；空文件不能再次自动识别。原生输出 UTF-8 BOM / CRLF。输出前检查输入、配置及多输出路径冲突；所有写入拒绝 PDF 扩展名、现有 PDF 签名、保留配置文件名及最终输出符号链接；附件另保护扫描所得 PDF。单文件原子替换，多文件不是事务，中断后完整重跑。旧 MATLAB 指标不兼容，无一键命令、跨格式转换、PDF 下载、引用网络或 .enl 编辑。
 
 ## Python API / 测试
 
