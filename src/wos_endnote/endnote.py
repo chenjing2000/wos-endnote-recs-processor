@@ -1,4 +1,5 @@
 """Loss-preserving EndNote Tagged records (project V2 format)."""
+from collections import Counter
 from dataclasses import dataclass, field
 import os
 from pathlib import Path
@@ -78,6 +79,92 @@ class EndNoteRecord:
     def attachments(self):
         return tuple(line.strip() for value in self.fields.get("%>", [])
                      for line in value.splitlines() if line.strip())
+
+    @property
+    def title(self):
+        return self.text("%T")
+
+    @property
+    def short_title(self):
+        return self.text("%!")
+
+    @property
+    def authors(self):
+        return tuple(v.replace("\n", " ").strip() for v in self.fields.get("%A", ()) if v.strip())
+
+    @property
+    def journal(self):
+        return self.text("%B") if self.text("%0").casefold() == "journal article" else ""
+
+    @property
+    def year(self):
+        return self.integer("%D")
+
+    @property
+    def doi(self):
+        return self.text("%R")
+
+    @property
+    def ut(self):
+        return self.text("%M")
+
+    @property
+    def abstract(self):
+        return self.text("%X")
+
+    @property
+    def keywords(self):
+        return tuple(v.strip() for value in self.fields.get("%K", ()) for v in value.splitlines() if v.strip())
+
+    @property
+    def citations(self):
+        return self.integer("%=")
+
+    @property
+    def document_types(self):
+        return tuple(v.strip() for value in self.fields.get("%9", ()) for v in value.replace("\n", ";").split(";") if v.strip()) or ((self.text("%0"),) if self.text("%0") else ())
+
+    @property
+    def volume(self):
+        return self.text("%V")
+
+    @property
+    def issue(self):
+        return self.text("%N")
+
+    @property
+    def pages(self):
+        return self.text("%P")
+
+    @property
+    def article_number(self):
+        return self.text("%]")
+
+    @property
+    def cited_references(self):
+        return ()
+
+    def _dedup_quality(self):
+        return (bool(self.abstract), bool(self.doi), len(self.authors),
+                sum(bool(v.strip()) for values in self.fields.values() for v in values))
+
+    def _dedup_protected(self):
+        """Conservatively protect non-bibliographic and unknown data verbatim."""
+        bibliographic = {
+            "%0", "%A", "%B", "%D", "%G", "%H", "%J", "%K", "%M", "%N",
+            "%O", "%P", "%Q", "%R", "%T", "%V", "%W", "%X", "%6", "%7",
+            "%8", "%9", "%@", "%]", "%&", "%~",
+        }
+        protected = {}
+        for tag, values in self.fields.items():
+            if tag in bibliographic:
+                continue
+            if tag == "%!" and self.short_title == self.title and len(values) == 1:
+                continue
+            nonempty = Counter(v for v in values if v.strip())
+            if nonempty:
+                protected[tag] = nonempty
+        return protected
 
 
 def read_endnote(paths):

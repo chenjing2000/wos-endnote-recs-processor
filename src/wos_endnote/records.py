@@ -3,9 +3,68 @@ from enum import Enum
 import os
 from pathlib import Path
 import re
+from typing import Protocol, runtime_checkable
 
 from .endnote import read_endnote, split_tag
 from .wos import TAG as WOS_TAG, normalize_doi, read_wos
+
+
+@runtime_checkable
+class Record(Protocol):
+    """Read-only semantic interface; native field APIs remain available."""
+    source: Path | None
+    line: int
+
+    @property
+    def title(self) -> str: ...
+
+    @property
+    def short_title(self) -> str: ...
+
+    @property
+    def authors(self) -> tuple[str, ...]: ...
+
+    @property
+    def journal(self) -> str: ...
+
+    @property
+    def year(self) -> int | None: ...
+
+    @property
+    def doi(self) -> str: ...
+
+    @property
+    def ut(self) -> str: ...
+
+    @property
+    def abstract(self) -> str: ...
+
+    @property
+    def keywords(self) -> tuple[str, ...]: ...
+
+    @property
+    def citations(self) -> int | None: ...
+
+    @property
+    def document_types(self) -> tuple[str, ...]: ...
+
+    @property
+    def volume(self) -> str: ...
+
+    @property
+    def issue(self) -> str: ...
+
+    @property
+    def pages(self) -> str: ...
+
+    @property
+    def article_number(self) -> str: ...
+
+    @property
+    def attachments(self) -> tuple[str, ...]: ...
+
+    @property
+    def cited_references(self) -> tuple[str, ...]: ...
 
 
 class RecordFormat(str, Enum):
