@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wos-endnote-recs-processor"
-version = "0.1.0"
-description = "Loss-preserving Web of Science tagged record processing"
+version = "0.2.0"
+description = "Loss-preserving WOS and EndNote tagged record processing"
 requires-python = ">=3.11"
 dependencies = []
 
 [project.scripts]
-wos-recs = "wos_endnote.cli:main"
+records = "wos_endnote.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

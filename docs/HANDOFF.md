@@ -119,3 +119,7 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 新增 attachments.py，EndNote attach_records/build_pdf_index/write_attachment_outputs。默认非递归；显式 recursive；目录遍历一次构建内存索引，仅规范化精确匹配；全部匹配路径独立 %>；已有非空附件原样跳过；同键多条记录需共同 DOI 或 UT 且无身份/标题冲突，否则保留并报告。目录链接/联接点跳过，扫描错误报告；输出与报告共同预检，保护原始输入及已扫描 PDF。业务提交 `7f9347eff1d529a1bf847dc8b3ebe135ed3b5645`；测试路径修正 `602e3dd1b3dd331279237d293c8595d85e62ae69`。首轮 Windows 测试中临时目录的 8.3 短路径与实际输出的规范绝对路径表示不一致，修正测试基准（业务代码不变）。新增 21 项专项测试；[修正后 push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48327208600) Windows/Linux × Python 3.11/3.13 各 132/132（累计 528/528，四份日志均 OK，无跳过）。E5 未使用用户真实 PDF 目录或执行 Python 输出的 EndNote 实机导入；链接测试覆盖目录及文件符号链接，尚无实际 Windows junction 专项测试。保留 E3 tags.ignore 与可选 tags.ignore.endnote 两套原生标签配置，不实施此前撤销的混合标签方案。CLI 仍待 E6。
 
 下一阶段 E6：统一 shorts 与 CLI。实现九个 records 子命令，移除 wos-recs 入口，保留 WOS/EndNote 输出格式及全部已确认参数；更新 README 为实际可运行的命令手册，进行 CLI 端到端回归。随后 E7 全面审查及 E8 Windows 本机验收，暂不合并 PR。
+
+## 13. E6 统一 shorts 及 records CLI
+
+实现九个 records 子命令及自动格式分派，0.2.0 包版本，移除旧 wos-recs 安装入口，保留 Python API。shorts 使用语义属性，EndNote 第二行空白，实时查询 JCR 与原始引用数据。保留两套原生 tags.ignore 配置，空输出仍用已识别源格式。enrich 和 attach 输出同目录报告。README 改为正式的九命令用法及参数手册。新增 15 项 CLI/shorts 测试，CI 待核实；E7 综合审查及 E8 本机验收尚未完成，不合并 PR。

@@ -36,7 +36,7 @@ V1 已冻结。EndNote records 开发应独立讨论格式、映射、读写与�
 
 ---
 
-# V2 设计（已讨论确定，尚未实现）
+# V2 设计（功能实现，待综合验收）
 
 本节是 0.2.0 的开发目标，覆盖上方 V1 中关于不写 WOS 指标、不处理 EndNote 和旧 CLI 的限制；上方仍是已发布代码基线，不代表 V2 已实现。开发分支 feature/endnote-records-v2。
 
@@ -59,7 +59,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 ## 模块与命令
 建议 records.py（统一接口、识别及分派）、wos.py、endnote.py（格式读写及字段操作）、deduplication.py、filtering.py、formatting.py、attachments.py、config.py、shorts.py、cli.py。复用公共文件安全、期刊匹配及引用算法；保持模块职责，运行时标准库，pip 安装。唯一 CLI records：info、merge、deduplicate、filter、strip-fields、format、enrich、shorten、attach。移除 wos-recs，不设一键命令，无手动格式参数。不支持跨格式合并/转换、PDF 下载及管理、引用网络、shorts 读取、直接编辑 .enl。
 
-输出路径沿用 V1；新增 formatted.txt、enriched.txt、attached.txt 与 attachment-report.txt 默认 input/output；shorten 同级 <stem>-shorts.txt。禁止覆盖输入、配置及 PDF；单文件原子写，多输出不是事务。全部新接口尚未实现。
+输出路径沿用 V1；新增 formatted.txt、enriched.txt、attached.txt 与 attachment-report.txt 默认 input/output；shorten 同级 <stem>-shorts.txt。禁止覆盖输入、配置及 PDF；单文件原子写，多输出不是事务。CLI 已在 E6 接入，验收状态见 HANDOFF.md。
 
 ## 验收
 保留 V1 43 项及 4000 篇回归（3319 selected、5 review、2 excluded、674 duplicates）；新增识别阈值/第十条/第十一条/混合格式/空文件、两格式等价筛选、真实 EndNote 样本读写、续行及用户数据保护、指标更新与缺失、标题标准化、附件默认非递归及递归/全部匹配/已有跳过/路径续行、shorts 四行、CLI 及 Windows/Linux × Python 3.11/3.13 CI。EndNote 配置的小样本人工验收不等于 Python V2 验收。完成代码审查和 Windows 实机后合并。
@@ -75,3 +75,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 ### E5 实现细则
 
 附件匹配键采用 NFKC、casefold、普通标点/下划线/连字符分隔、空白合并；保留数学符号、数字、词序，不删除版本/年份后缀，不使用 Short Title 或模糊匹配。同键多条题录须具有相同规范化原始标题、共同 DOI 或 UT 且无冲突 DOI；否则不自动添加（已有附件也参与歧义判断，但保持原样）。重复 Title 字段报告冲突。根目录错误报错；子目录错误和跳过的链接/联接点记录为扫描问题；不读取 PDF 内容。输出与报告预检，拒绝 PDF 路径及扫描所得 PDF 的路径/硬链接碰撞。明确保留 E3 的 tags.ignore（WOS）及可选 tags.ignore.endnote（EndNote），不混合或转换标签。
+
+### E6 实现细则
+
+统一 records CLI，包版本 0.2.0，保留已有 Python API；自动识别后按源格式写出包括空结果。shorten 仅一个输入，EndNote 无 CR 第二行留空。format 默认标题/期刊均处理，可独立选择；enrich/attach 报告位于输出同目录。README 为命令参数和例子的正式说明。E7/E8 仍待完成。

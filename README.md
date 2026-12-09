@@ -1,120 +1,142 @@
 # WOS EndNote Records Processor
 
-> 当前已实现 V1 (0.1.0)；V2 设计及拟议命令见文末。
+V2（0.2.0）开发分支：feature/endnote-records-v2。支持 Web of Science plain-text records 与 EndNote Tagged records，自动识别输入格式，保持原格式输出。当前功能已接入 CLI，尚待综合审查及 Windows 本机验收；main 仍为 V1。Python 3.11+，运行时仅依赖标准库。
 
-V1（0.1.0）已完成开发、综合整改、Windows 实机回归及 PR #1 合并。当前维护分支为 main。
-本阶段仅处理 Web of Science plain-text records，支持生成展示用 shorts.txt，暂不处理 EndNote Tagged records、shorts 读写分析或引用网络。
-Python 3.11+，运行时仅使用标准库。
-
-## 安装（Windows PowerShell）
+## 安装 / 更新（Windows PowerShell）
 
 在仓库根目录执行：
 
     python -m venv .venv
     .\.venv\Scripts\Activate.ps1
     python -m pip install -e .
+    records --help
 
-将用户提供的 2025 年 JCR.txt 复制为 data/JCRZKY.txt。真实指标文件不随仓库发布，JCRZKY.txt 已被 .gitignore 忽略；data/JCRZKY.example.txt 仅为格式示例，不能当作真实期刊指标。
-data/group_refs.txt、data/properwords.txt 已按讨论更新。JCR 指标缺失不会被当作零或 Q4。
---config 可指定包含三个配置文件的其他目录，默认 data（相对于当前工作目录）。
+已有虚拟环境只需重新激活并执行 pip install -e .。V2 唯一 CLI 为 records，不再安装 wos-recs。若旧环境残留旧入口，先执行 python -m pip uninstall wos-endnote-recs-processor，再重新安装。亦可使用 python -m wos_endnote.cli --help。
 
-## CLI
+## 配置
 
-    wos-recs info "E:\Research\savedrecs*.txt"
-    wos-recs merge "E:\Research\savedrecs*.txt"
-    wos-recs deduplicate "E:\Research\output\total.txt" -o "E:\Research\output\unique.txt"
-    wos-recs filter "E:\Research\savedrecs*.txt" --deduplicate --config data
-    wos-recs filter "E:\Research\output\unique.txt" --groups A B --quartiles 1 2 --min-year 2020 --exclude-words microgrid "power converter" -o "E:\Research\output\screened"
-    wos-recs strip-fields "E:\Research\output\selected.txt" --config data -o "E:\Research\output\stripped.txt"
-    wos-recs filter --help
+默认 --config data（相对于当前工作目录）。
 
-filter 输出 selected.txt、review.txt、excluded.txt、duplicates.txt 和 report.txt。
-前四项是 WOS 格式（UTF-8 BOM / CRLF）。空集合也有完整文件头尾。
-filter 默认不去重；--deduplicate 启用去重。明确排除优先于复核。
-ignore.a 默认复核；b/c 默认标记。--ignore-a/b/c 可设置 keep/review/exclude/off。
-默认包含词匹配 TI/AB/DE/ID，排除词和分组词默认只匹配标题。
-关键词采用单词/短语匹配，连字符与空格等效，末尾 * 表示词根前缀。
-同类包含条件 OR，不同类别 AND。缺失 JCR 默认 keep；其他缺失且启用对应条件时复核。
-撤稿论文（DT 包含 Retracted Publication）默认排除；--keep-retracted 可取消。
-原始 TC 不变；历史引用指标使用 --reference-date 指定计算日期。
-输出文件覆盖同名输出，但拒绝覆盖输入文件（CLI 对所有输入预检查）。
-字段精简单独执行；默认 filter 不修改记录内容。
-CLI --tags 可指定要删除的字段，不允许删除结构标记。
+| 文件 | 用途 |
+|---|---|
+| group_refs.txt | A/B/C 期刊分组、ignore.a/b/c 关键词、默认删除标签 |
+| properwords.txt | 标题专业术语及缩写 |
+| JCRZKY.txt | 本地 IF 与 JCR 分区，三列 Tab 分隔：期刊、IF、分区 |
 
-## 默认输出位置
+三份文件共用。tags.ignore 仅用于 WOS；可选 tags.ignore.endnote 仅用于 EndNote，不设置时不删除任何 EndNote 字段。例如 tags.ignore.endnote\|%Z\|%+\|（仅为格式示例，按需设置）。EndNote 标签区分大小写。
 
-保留 -o / --output 的 Path 参数类型。省略时 filter 输出至输入目录/output，
-merge、deduplicate、strip-fields 分别输出至输入目录/output/total.txt、unique.txt、stripped.txt。
-显式指定的相对路径仍相对于当前工作目录；绝对路径直接使用。跨输入目录时必须显式指定输出。
-shorten 接受单个 WOS 文件，默认输出在输入文件旁，命名为 <stem>-shorts.txt。
+将实际 JCR 数据复制为 data/JCRZKY.txt；不提交真实指标。JCRZKY.example.txt 仅为格式示例。--jcr-year 默认 2025，仅标注实际数据年份，不自动下载或选择数据。缺失 JCR 时 filter/shorten 可继续并标记，enrich 报错。EndNote 设置与多电脑部署见 [部署手册](docs/ENDNOTE-DEPLOYMENT.md)。
 
-    wos-recs filter "E:\Research\savedrecs*.txt" --deduplicate --config data
-    wos-recs shorten "E:\Research\output\selected.txt" --config data
-    wos-recs shorten "E:\Research\output\selected.txt" -o "D:\Results\shorts.txt" --config data
+## 命令速查
 
-shorts 格式为四行，UTF-8 无 BOM / CRLF，按输入顺序全部转换，不筛选。
-筛选时可查询 IF 和 JCR 分区，但不添加到 WOS 记录；生成 shorts 时重新查询并填入对应位置。
-缺失 CR 时第二行留空，缺失 JCR 时两个位置留空。CLI 输出缺失数量。
-历史引用指标共用 legacy_citation_score；可通过 --reference-date 固定统计日期。
-标题使用保守的专有词恢复及句首大写，期刊采用原 journalcase 规则并修正连字符后的大小写。
-未实现旧 MATLAB 特殊 HTML/公式替换，不影响原始 WOS。
+| 命令 | 功能 | 默认输出 |
+|---|---|---|
+| info | 文献数量及缺失统计 | 终端 |
+| merge | 合并同格式题录，不查重 | output/total.txt |
+| deduplicate | DOI/UT 查重 | output/unique.txt、unique.duplicates.txt、unique.report.txt |
+| filter | 筛选与复核 | output/selected.txt、review.txt、excluded.txt、duplicates.txt、report.txt |
+| strip-fields | 删除指定原生标签 | output/stripped.txt |
+| format | 标题及期刊标准化 | output/formatted.txt |
+| enrich | IF/JCR 更新，EndNote AAC | output/enriched.txt、enrichment-report.txt |
+| shorten | 四行 shorts | 输入同级 <stem>-shorts.txt |
+| attach | PDF 附件关联，仅 EndNote | output/attached.txt、attachment-report.txt |
 
-## Python API
+除 attach 仅支持 EndNote，其他均支持两种格式。输入可为多个同格式文件或带引号通配符；shorten 仅接受单文件。跨输入目录必须显式指定输出（info 无输出）。-o/--output 可指定文件（filter 为目录），相对路径基于当前目录。原始输入不覆盖；不同格式不可合并，无手动输入格式参数。
 
-参见 examples/process_wos.py。read_wos 接收路径或路径序列；deduplicate 返回
-DedupResult(unique, duplicates, conflicts, notes)。筛选时可传入 conflicts。
-write_wos / write_report 的 inputs 参数应传入全部原始输入路径，尤其是空输出。
-使用 write_wos 前建议统一检查输出与所有输入的碰撞。normalize_title 是可选的显示处理，
-不修改 WOS 标题。JCR 三列格式不包含类别，程序只使用用户提供的分区值。
+### 1. info
 
-## 测试
+    records info "E:\LOAD\RL2026.txt"
+    records info "E:\LOAD\savedrecs*.txt"
+
+显示格式、总数、缺失 DOI/UT/标题/期刊/年份/摘要/关键词/引用次数数量、含参考文献及附件数量。
+
+### 2. merge
+
+    records merge "E:\LOAD\savedrecs*.txt"
+    records merge "E:\LOAD\a.txt" "D:\LOAD\b.txt" -o "D:\Results\total.txt"
+
+同格式按输入顺序合并；通配符排序、重复路径去除；不自动查重或转换格式。
+
+### 3. deduplicate
+
+    records deduplicate "E:\LOAD\RL2026.txt"
+    records deduplicate "E:\LOAD\RL2026.txt" -o "D:\Results\unique.txt" --duplicates "D:\Results\duplicates.txt" --report "D:\Results\dedup-report.txt"
+
+按 DOI 或 UT 连通分组；身份冲突保留。EndNote 保护笔记、附件、自定义字段及其他用户数据，不自动拼接。--duplicates、--report 可覆盖默认同级 <stem>.duplicates.txt、<stem>.report.txt。
+
+### 4. filter
+
+    records filter "E:\LOAD\savedrecs*.txt" --deduplicate --groups A B --quartiles 1 2 --config data
+    records filter "E:\LOAD\RL2026.txt" --include-words "reinforcement learning" "MPC" --include-fields title abstract keywords --min-year 2021
+    records filter "E:\LOAD\RL2026.txt" --exclude-words "cancer diagnosis" --exclude-fields title --missing-jcr review -o "D:\Results"
+
+| 参数 | 说明 |
+|---|---|
+| --deduplicate | 先查重，默认关闭 |
+| --groups / --exclude-groups | 选择/排除 A B C 分组，可多值 |
+| --journals / --exclude-journals | 选择/排除期刊，可多值 |
+| --quartiles | JCR 1 2 3 4，可多值 |
+| --min-impact-factor / --max-impact-factor | IF 上下限 |
+| --min-year / --max-year | 年份上下限 |
+| --min-citations | 最低原始引用次数 |
+| --min-legacy-citation-score | 最低历史年均引用指标 |
+| --include-words / --exclude-words | 包含/排除单词或短语，可多值，末尾 * 为前缀匹配 |
+| --include-fields | 搜索包含词的字段，默认 TI AB DE ID |
+| --exclude-fields | 搜索排除词的字段，默认 TI |
+| --document-types | 文献类型，如 Article Review |
+| --ignore-a/b/c | keep/review/exclude/off，默认 a review、b/c keep |
+| --missing-jcr | keep/review/exclude，默认 keep |
+| --keep-retracted | 取消默认排除撤稿论文 |
+| --reference-date | YYYY-MM-DD，默认当前日期 |
+| --config / --jcr-year | 配置目录、指标年份 |
+| -o / --output | 输出目录 |
+
+关键词字段通用名称 title、abstract、keywords；原生别名 TI/AB/DE/ID/%T/%X/%K。WOS DE、ID 独立，EndNote 都对应 %K。不同筛选类别为 AND，同一包含列表为 OR；明确排除优先于复核。筛选按当前配置查询 IF/JCR，不改原始字段；缺失引用次数不是零。报告逐条说明原因，联合查重时四类输出数量之和等于输入总数。
+
+### 5. strip-fields
+
+    records strip-fields "E:\LOAD\savedrecs.txt"
+    records strip-fields "E:\LOAD\RL2026.txt"
+    records strip-fields "E:\LOAD\RL2026.txt" --tags "%Z" "%+"
+    records strip-fields "E:\LOAD\savedrecs.txt" --tags FU FX C1
+
+默认按各自 tags.ignore 或 tags.ignore.endnote，--tags 显式覆盖且不读取配置。只接受本格式原生标签；删除全部对应续行及重复字段，禁止删除结构标签。--config、--jcr-year 可指定默认配置来源。
+
+### 6. format
+
+    records format "E:\LOAD\RL2026.txt" --config data
+    records format "E:\LOAD\savedrecs.txt" --title
+    records format "E:\LOAD\RL2026.txt" --journal
+
+默认同时标准化标题和期刊；--title 或 --journal 单独处理，同时指定等于默认。Short Title 缺失/空白或与原 Title 一致时同步，独立短标题保留。保护已知专业术语；全大写文本中未登记缩写可能不能准确恢复。其他字段不变。--config、--jcr-year 可指定配置。
+
+### 7. enrich
+
+    records enrich "E:\LOAD\savedrecs.txt" --config data
+    records enrich "E:\LOAD\RL2026.txt" --config data --reference-date 2026-12-09
+
+WOS 写 IF/JQ，不写 AAC；EndNote Journal Article 写 %3/%4/%#，保留 %= 原始引用次数；其他 EndNote 类型的 Custom 字段不覆盖。每次重新读取 JCR，匹配成功更新，不重复标签；未匹配保留原值并报告。AAC 独立计算，缺失年份或次数保留旧值。历史公式 gap = reference_year + 1 + (month > 10) - publication_year；gap > 2 时 TC/gap 四舍五入一位小数，否则保持 TC。--reference-date、--config、--jcr-year 可指定。报告固定为输出同目录 enrichment-report.txt。无旧指标迁移。
+
+### 8. shorten
+
+    records shorten "E:\LOAD\RL2026.txt" --config data
+    records shorten "E:\LOAD\savedrecs.txt" -o "D:\Results\shorts.txt" --reference-date 2026-12-09
+
+仅一个输入文件，按原顺序全部输出，不筛选。UTF-8 无 BOM / CRLF，每条恰好四行。首行为作者、标题、期刊、年份、IF、JCR、引用指标及 DOI；第二行只输出 CR 中明确标注的 DOI，保留原拼写与顺序；EndNote 无 CR，第二行留空；第三、四行为空。JCR 未匹配留空，不使用存储的旧指标。不输出附件路径。--config、--jcr-year、--reference-date 可指定。
+
+### 9. attach
+
+    records attach "E:\LOAD\RL2026.txt" --pdf-dir "E:\Papers"
+    records attach "E:\LOAD\RL2026.txt" --pdf-dir "E:\Papers" --recursive
+
+--pdf-dir 必须指定；默认不递归，--recursive 才搜索子目录。一次建立内存索引；按规范化 Title 与 PDF 文件名精确匹配，不使用模糊匹配或 Short Title。没有附件时写入全部匹配路径，每行 %>；已有附件原样保留，不检查其是否有效。身份歧义不自动关联。跳过目录链接/联接点，扫描问题列入报告。报告固定为输出同目录 attachment-report.txt。不会移动、复制、删除或重命名 PDF。
+
+## 安全及限制
+
+输入自动识别：每条六项中至少四项有效，最多检查前十条，不累计，不按扩展名或 UT 判定。空文件、识别失败、混合格式报错。筛选可以写空结果文件；空文件不能再次自动识别。原生输出 UTF-8 BOM / CRLF。输出前检查输入、实际使用配置及多输出路径冲突；附件另保护扫描所得 PDF。单文件原子替换，多文件不是事务，中断后完整重跑。旧 MATLAB 指标不兼容，无一键命令、跨格式转换、PDF 下载、引用网络或 .enl 编辑。
+
+## Python API / 测试
 
     python -m unittest discover -s tests -v
 
-在已激活的虚拟环境中执行。V1 共 43 个测试用例，合并前 Windows/Linux × Python 3.11/3.13 CI 全部通过；合并后 main CI 及 Windows 本机 43/43 通过。真实 4,000 条 WOS 记录回归结果：3,319 selected、5 review、2 excluded、674 duplicates；shorts 共 13,276 行。详见 [交接说明](docs/HANDOFF.md)。
-
-尚未完成真实含 CR 数据的专项验收、shorts 展示软件实际兼容性测试和 EndNote 2025 实际导入测试。真实 WOS 与 JCR 数据不提交。
-
-## 可靠性说明
-
-输出前检查全部目标文件的路径冲突和已有目录/父路径类型。单个文件使用同目录临时文件和原子替换；多个输出文件并非跨文件事务，若异常中断或磁盘错误，请重新完整执行该命令后再使用输出。原始输入不修改。由 load_config 读取的配置路径也受 shorts/report API 保护。
-report.txt 逐条记录筛选结果以及 JCR 匹配/缺失数量（不含被移除的重复记录）。参考文献 DOI 按 CR 各行提取，保留原始 DOI 拼写和顺序；真实含 CR 样本仍待验收。
-
-
-## V2 命令速查（设计目标，尚未实现）
-
-本分支目前仍运行 V1，以下命令不能当作已交付功能。V2 完成后唯一入口为 records，自动识别 WOS 或 EndNote；旧 wos-recs 将移除。安装仍为 python -m pip install -e .。EndNote 配置见 [部署手册](docs/ENDNOTE-DEPLOYMENT.md)。
-
-| 命令 | 用途 | 默认输出 |
-|---|---|---|
-| info | 统计文献 | 终端 |
-| merge | 合并同格式文件 | output/total.txt |
-| deduplicate | DOI/UT 查重 | output/unique.txt |
-| filter | 条件筛选 | output/selected.txt、review.txt、excluded.txt、duplicates.txt、report.txt |
-| strip-fields | 删除指定字段 | output/stripped.txt |
-| format | 标题及期刊标准化 | output/formatted.txt |
-| enrich | WOS IF/JQ 或 EndNote IF/JCR/AAC 更新 | output/enriched.txt |
-| shorten | 四行 shorts | 输入同级 <stem>-shorts.txt |
-| attach | EndNote 附件关联 | output/attached.txt、attachment-report.txt |
-
-```powershell
-records info "E:\LOAD\RL2026.txt"
-records merge "E:\LOAD\savedrecs*.txt"
-records deduplicate "E:\LOAD\RL2026.txt"
-records filter "E:\LOAD\RL2026.txt" --deduplicate --groups A B --quartiles 1 2 --config data
-records strip-fields "E:\LOAD\RL2026.txt" --tags "%Z"
-records format "E:\LOAD\RL2026.txt" --config data
-records format "E:\LOAD\savedrecs.txt" --title
-records enrich "E:\LOAD\savedrecs.txt" --config data
-records enrich "E:\LOAD\RL2026.txt" --config data
-records shorten "E:\LOAD\RL2026.txt" --config data
-records attach "E:\LOAD\RL2026.txt" --pdf-dir "E:\Papers"
-records attach "E:\LOAD\RL2026.txt" --pdf-dir "E:\Papers" --recursive
-```
-
-- info：查看总数、关键字段缺失等；merge：同格式多文件，支持通配符；deduplicate：去重，不删除身份冲突记录，支持 --duplicates 和 --report。
-- filter：默认不去重；--deduplicate 启用。--groups/--exclude-groups、--journals/--exclude-journals、--quartiles、--min-impact-factor/--max-impact-factor、--min-year/--max-year、--min-citations、--min-legacy-citation-score、--include-words/--exclude-words、--include-fields/--exclude-fields、--document-types；--ignore-a/b/c keep/review/exclude/off，默认 a review、b/c keep；--missing-jcr keep/review/exclude，默认 keep；--keep-retracted 取消默认排除撤稿；--reference-date YYYY-MM-DD 固定引用计算日期。关键词字段参数的跨格式名称在实现时核实并更新 README。
-- strip-fields：--tags 指定输入格式的原生标签；WOS 默认使用 tags.ignore，EndNote 未配置默认删除字段时不默认删除。format：默认标题与期刊同时标准化；--title 或 --journal 单独执行。
-- enrich：重新查 JCRZKY.txt；WOS 写 IF/JQ，不写 AAC；EndNote 写 %3/%4/%#，引用次数不修改。未匹配保留旧值并报告。shorten：单文件，保留原四行格式。
-- attach：--pdf-dir 必须指定；默认只查当前目录，--recursive 查所有子目录；精确匹配，全部匹配 PDF 写入无附件题录。保留已有附件。
-- 输出命令使用 -o/--output 覆盖默认输出路径；filter 指定输出目录，其余指定文件；跨目录多输入必须显式指定。--config 默认 data，--jcr-year 和 --reference-date 适用于相应指标命令。最终参数及 help 以实现与测试为准。无一键处理命令，无手动格式参数。
+公共 API 包含 read_records、write_records、record_stats、deduplicate、filter_records、remove_fields、format_records、enrich_records、shorten_records、attach_records；原 WOS Python API 保留。API 写空集合须提供已识别的源格式，并传入全部输入路径；附件使用 write_attachment_outputs 联合预检。示例见 examples/process_wos.py，设计见 [DESIGN.md](docs/DESIGN.md)，CI 及真实数据验收进展见 [HANDOFF.md](docs/HANDOFF.md)。本分支尚未合并，最终实际数据及 EndNote 验收尚待完成。

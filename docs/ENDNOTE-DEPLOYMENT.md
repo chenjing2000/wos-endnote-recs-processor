@@ -1,6 +1,6 @@
 # EndNote 2025 文献导入、导出与多电脑部署手册 v1.2
 
-2026-12-09；Windows；面向 Journal Article。替代 v1.1 的指标映射。配置由用户在本机完成，验收状态见末节。V2 Python 程序尚未实现。
+2026-12-09；Windows；面向 Journal Article。替代 v1.1 的指标映射。配置由用户在本机完成，验收状态见末节。V2 Python 功能已接入 CLI，尚待综合及本机验收。
 
 ## 1. 字段约定
 
@@ -328,6 +328,6 @@ Python 读取支持这两种附件表现；新增仍写多行 %> + 绝对路径�
 
 ## 10. 日常使用
 
-保留原始 WOS，Python V2 enrich 输出扩展 IF/JQ 副本（不写 AAC）；用 ISI-CE 导入。EndNote 导出用定制样式，Python 可独立处理 Tagged 文件并补充 IF/JCR/AAC、附件，再用定制 EndNote Import 导入。当前 V1 仍不提供 enrich，具体命令参见 README 的版本说明。JCR 指标来自本地三列 Tab 分隔 JCRZKY.txt，不是中科院分区；查询失败保留已有指标并报告未刷新。TC 等只用于辅助文献筛选。
+保留原始 WOS，Python V2 enrich 输出扩展 IF/JQ 副本（不写 AAC）；用 ISI-CE 导入。EndNote 导出用定制样式，Python 可独立处理 Tagged 文件并补充 IF/JCR/AAC、附件，再用定制 EndNote Import 导入。V2 开发分支已提供 records enrich，具体命令见 README；尚待最终验收。JCR 指标来自本地三列 Tab 分隔 JCRZKY.txt，不是中科院分区；查询失败保留已有指标并报告未刷新。TC 等只用于辅助文献筛选。
 
 参考：EndNote 2025 官方文档（https://docs.endnote.com/）；本手册以用户实际 Windows 界面及验收结果为主要依据。
