@@ -84,6 +84,14 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 
 后续：E1 格式识别及读写；E2 统一接口/查重；E3 筛选/统计/字段精简；E4 标题期刊及指标更新；E5 附件；E6 shorts/records CLI；E7 审查与 CI；E8 本机验收及合并。尚未编写 V2 业务代码。保持旧 WOS 回归结果，更新 README 的实际参数与测试结果后才能发布。
 
-## 8. E1 implementation
+## 8. E1 自动格式识别及 EndNote 读写（已完成本阶段开发与自动化回归）
 
-Added EndNoteRecord, read_endnote/write_endnote and automatic detect_format/read_records APIs. Recognition uses 4/6 semantic fields, checks at most ten references, does not use framing as evidence. Tagged fields and continuations preserved, including actual attachment export forms. Output uses UTF-8 BOM/CRLF with canonical record separators; record-internal content retained, separator blank lines normalized. Existing WOS source unchanged. Added synthetic regression tests; CI and local real-sample execution pending. E2–E8 remain open; no CLI change yet.
+- 业务提交：`5d8a76142f0e5e16bd409a53d48085367ff61a64`；[Draft PR #2](https://github.com/chenjing2000/wos-endnote-recs-processor/pull/2)，尚未合并。
+- 新增 endnote.py、records.py 及公共 API：EndNoteRecord、read_endnote、write_endnote、RecordFormat、detect_format、read_records。原 wos.py 未改变。
+- 识别按每条题录六项业务字段中至少四项有效，从第一条起至多十条；不使用结构标记计分；完整解析另行校验。DOI 识别要求规范化后符合 DOI 结构，年份要求有效四位正整数。混合格式拒绝。
+- EndNote 保留字段原始行及顺序、重复标签及续行、实际多附件形式；空白记录分隔统一，输出 UTF-8 BOM/CRLF。允许无指标或保留旧原生标签，但没有旧指标业务迁移。直接读取空输出集合可得到空列表，自动识别空文件报错。
+- 新增 14 项专项测试；[push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48320062930) Windows/Linux × Python 3.11/3.13 各 57/57 通过（含原 43 项，总计 228/228）。
+- 真实数据回归（Python 3.13.5 Linux，本地临时副本三份源码的 Git blob SHA 与业务提交一致）：RL2026.txt 1087 条、21524 条题录内部行；第二份 EndNote 样本 18 条、456 条题录内部行。两份均自动识别 EndNote，读取→写出→重读后逐条 raw_lines 与 fields 一致；原始输入字节未改变。真实样本及输出不提交仓库。此测试不意味着文件级字节完全一致（记录分隔、编码及换行规范化）。
+- 尚未执行 Windows 用户本机复验、4000 篇 WOS 真实数据回归或 Python 生成文件的 EndNote 实际导入；E2–E8 尚未完成。CLI 仍为 V1，records 入口在 E6 实现。
+
+下一阶段 E2：统一文献语义访问接口及公共查重算法，重点保护 EndNote 用户数据；维持 WOS 回归结果。不要合并 PR，待所有阶段及用户实机验收通过。
