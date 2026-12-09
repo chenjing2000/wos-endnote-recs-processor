@@ -201,6 +201,8 @@ def write_report(result, path, *, duplicates=(), notes=(), inputs=()):
              f"Input: {len(result.decisions)+len(duplicates)}",
              f"Selected: {counts['selected']}", f"Review: {counts['review']}",
              f"Excluded: {counts['excluded']}", f"Duplicates: {len(duplicates)}",
+             f"JCR matched: {sum(m is not None for _,_,_,_,m in result.decisions)}",
+             f"JCR missing: {sum(m is None for _,_,_,_,m in result.decisions)}",
              *notes, ""]
     for r,status,reasons,group,metrics in result.decisions:
         lines.append(f"{status.upper()} | {r.source}:{r.line} | {r.text('UT')} | "

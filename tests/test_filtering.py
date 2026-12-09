@@ -63,3 +63,39 @@ class FilteringTests(unittest.TestCase):
 
     def test_list_options(self):
         self.assertEqual(len(filter_wos([rec()],FilterOptions(journal_groups=["A"]),config()).selected),1)
+
+    def test_jcr_report_includes_unflagged_records(self):
+        from dataclasses import replace
+        r=rec(title="Control",extra=("AB Abstract",))
+        result=filter_wos([r],FilterOptions(),config())
+        self.assertFalse(result.decisions[0][2])
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"report.txt"
+            write_report(result,p)
+            report=p.read_text(encoding="utf-8")
+            self.assertIn("JCR matched: 1",report)
+            self.assertIn("JCR missing: 0",report)
+            self.assertIn("SELECTED |",report)
+            self.assertIn("JCR=(3.5, 2)",report)
+
+    def test_invalid_jcr_and_config_report_protection(self):
+        import shutil
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d)
+            source=Path(__file__).resolve().parents[1]/"data"
+            for name in ("group_refs.txt","properwords.txt"):
+                shutil.copyfile(source/name,folder/name)
+            p=folder/"JCRZKY.txt"
+            for content in ("", "Example Journal\tNaN\t2\n",
+                            "Example Journal\t3.5\t5\n",
+                            "Example Journal\t3.5\t2\nEXAMPLE JOURNAL\t4.0\t2\n"):
+                p.write_text(content,encoding="utf-8")
+                with self.subTest(content=content), self.assertRaises(ValueError):
+                    load_config(folder)
+            p.write_text("Example Journal\t3.5\t2\n",encoding="utf-8")
+            c=load_config(folder)
+            r=filter_wos([rec()],FilterOptions(),c)
+            before=p.read_bytes()
+            with self.assertRaises(ValueError):
+                write_report(r,p)
+            self.assertEqual(p.read_bytes(),before)

@@ -67,3 +67,8 @@ write_wos / write_report 的 inputs 参数应传入全部原始输入路径，�
     py -m unittest discover -s tests -v
 
 Windows / EndNote 2025 人工验收尚需完成。真实 WOS 与 JCR 数据不提交。
+
+## Reliability notes
+
+输出前检查全部目标文件的路径冲突和已有目录/父路径类型。单个文件使用同目录临时文件和原子替换；多个输出文件并非跨文件事务，若异常中断或磁盘错误，请重新完整执行该命令后再使用输出。原始输入不修改。由 load_config 读取的配置路径也受 shorts/report API 保护。
+report.txt 逐条记录筛选结果以及 JCR 匹配/缺失数量（不含被移除的重复记录）。参考文献 DOI 按 CR 各行提取，保留原始 DOI 拼写和顺序；真实含 CR 样本仍待验收。

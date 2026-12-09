@@ -71,3 +71,25 @@ class WosTests(unittest.TestCase):
         newer=rec()
         newer=WosRecord(tuple("DT Article; Retracted Publication" if x.startswith("DT ") else x for x in newer.raw_lines))
         self.assertEqual(deduplicate([original,newer]).unique,[newer])
+
+    def test_structural_continuation_and_embedded_line_break(self):
+        for lines in (("PT J","   invalid","ER"),("PT J","TI line\nER","ER"),
+                      ("PT J","TI nul\x00","ER")):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                WosRecord(lines)
+
+    def test_strip_single_tag(self):
+        r=rec(extra=("C1 Address","   continued"))
+        self.assertNotIn("C1",remove_fields([r],"C1")[0].fields)
+
+    def test_hardlink_protection(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            p,q=Path(d)/"input.txt",Path(d)/"alias.txt"
+            write_wos([rec()],p)
+            try:
+                os.link(p,q)
+            except OSError as e:
+                self.skipTest(f"Hard links unavailable: {e}")
+            with self.assertRaises(ValueError):
+                write_wos(read_wos(p),q)

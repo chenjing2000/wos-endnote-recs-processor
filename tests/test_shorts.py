@@ -51,3 +51,36 @@ class ShortsTests(unittest.TestCase):
             p=Path(d)/"empty.txt"
             self.assertEqual(write_shorts([],p,config()).records,0)
             self.assertEqual(p.read_bytes(),b"")
+
+    def test_journal_hyphen_case(self):
+        from wos_endnote.shorts import journal_display
+        self.assertEqual(journal_display("IEEE TRANSACTIONS ON SYSTEMS MAN CYBERNETICS-SYSTEMS"),
+                         "IEEE Transactions on Systems Man Cybernetics-Systems")
+        self.assertEqual(journal_display("IEEE-CAA JOURNAL OF AUTOMATICA SINICA"),
+                         "IEEE-CAA Journal of Automatica Sinica")
+
+    def test_reference_line_boundaries(self):
+        r=WosRecord(("PT J","CR Author A, 2022, DOI",
+                     "   10.1234/not-a-marked-doi, OTHER TEXT",
+                     "   Author B, 2023, DOI: https://doi.org/10.1002/abc.123",
+                     "   Author C, 2024, DOI 10.1016/S0005-1098(98)00178-2",
+                     "   Author D, 2025, DOI 10.1002/abc.123",
+                     "   Author E, 2026, V1, P2","ER"))
+        self.assertEqual(extract_reference_dois(r),
+            ["10.1002/abc.123","10.1016/S0005-1098(98)00178-2","10.1002/abc.123"])
+
+    def test_loaded_config_protection(self):
+        import shutil
+        from wos_endnote import load_config
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d)
+            source=Path(__file__).resolve().parents[1]/"data"
+            for name in ("group_refs.txt","properwords.txt"):
+                shutil.copyfile(source/name,folder/name)
+            jcr=folder/"JCRZKY.txt"
+            jcr.write_text("AUTOMATICA\t6.2\t1\n",encoding="utf-8")
+            original=jcr.read_bytes()
+            loaded=load_config(folder)
+            with self.assertRaises(ValueError):
+                write_shorts([fixture()],jcr,loaded)
+            self.assertEqual(jcr.read_bytes(),original)
