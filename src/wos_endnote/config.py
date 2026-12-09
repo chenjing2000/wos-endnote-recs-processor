@@ -1,0 +1,98 @@
+"""Read the three legacy configuration files without changing their formats."""
+from dataclasses import dataclass
+from pathlib import Path
+import re
+import math
+import unicodedata
+
+
+def journal_key(name):
+    name = unicodedata.normalize("NFKC", name).casefold().replace("&", " and ")
+    name = " ".join(re.findall(r"[^\W_]+", name))
+    if name == "journal of the franklin institute engineering and applied mathematics":
+        return "journal of the franklin institute"
+    return name
+
+
+@dataclass(frozen=True)
+class Config:
+    journals: dict[str, str]
+    words: dict[str, tuple[str, ...]]
+    metrics: dict[str, tuple[float, int]]
+    properwords: tuple[str, ...]
+    tags: tuple[str, ...]
+    jcr_year: int = 2025
+    jcr_loaded: bool = True
+    source_paths: tuple[Path, ...] = ()
+
+
+def load_config(folder, *, jcr_year=2025):
+    folder = Path(folder).resolve()
+    source_paths = tuple(folder / name for name in
+                         ("group_refs.txt", "properwords.txt", "JCRZKY.txt"))
+    groups = {}
+    known = {"journals.a", "journals.b", "journals.c", "words.ignore.a",
+             "words.ignore.b", "words.ignore.c", "tags.ignore"}
+    path = folder / "group_refs.txt"
+    for n, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith(("#", "%")):
+            continue
+        key, *values = line.split("|")
+        key = key.strip().lower()
+        if key not in known or key in groups or not values:
+            raise ValueError(f"{path}:{n}: invalid or duplicate configuration key {key}")
+        groups[key] = tuple(dict.fromkeys(v.strip() for v in values if v.strip()))
+    if known - groups.keys():
+        raise ValueError(f"{path}: missing keys {sorted(known-groups.keys())}")
+    journals = {}
+    for group in "abc":
+        for name in groups["journals."+group]:
+            key = journal_key(name)
+            if not key or key in journals and journals[key] != group.upper():
+                raise ValueError(f"Conflicting journal group: {name}")
+            journals[key] = group.upper()
+    metrics = {}
+    path = folder / "JCRZKY.txt"
+    loaded = path.is_file()
+    if loaded:
+        for n, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+            if not line.strip() or line.lstrip().startswith(("#", "%")):
+                continue
+            try:
+                name, raw_if, raw_q = line.split("\t")
+                key = journal_key(name)
+                value = (float(raw_if), int(raw_q.strip().upper().removeprefix("Q")))
+                if not key or not math.isfinite(value[0]) or value[0] < 0 or value[1] not in (1,2,3,4):
+                    raise ValueError
+                if key in metrics and metrics[key] != value:
+                    raise ValueError
+                metrics[key] = value
+            except ValueError:
+                raise ValueError(f"{path}:{n}: invalid or conflicting JCR row") from None
+    if loaded and not metrics:
+        raise ValueError(f"{path}: no JCR data rows")
+    proper = tuple(dict.fromkeys(w.strip() for w in
+        (folder / "properwords.txt").read_text(encoding="utf-8-sig").splitlines() if w.strip()))
+    tags = tuple(t.upper() for t in groups["tags.ignore"])
+    if any(not re.fullmatch(r"[A-Z0-9]{2}", t) or t in {"FN","VR","PT","ER","EF"} for t in tags):
+        raise ValueError("Invalid or structural tags.ignore entry")
+    return Config(journals, {g:groups["words.ignore."+g] for g in "abc"},
+                  metrics, proper, tags, jcr_year, loaded, source_paths)
+
+
+def normalize_title(title, config):
+    """Sentence case for display only; preserve existing acronyms and mixed case."""
+    candidates = {}
+    for word in config.properwords:
+        if len(word) >= 3:
+            candidates.setdefault(word.casefold(), set()).add(word)
+    def restore(match):
+        word = match[0]
+        choices = candidates.get(word.casefold(), set())
+        if word.isupper() and len(word) >= 2 or (not word.islower() and not word.istitle()):
+            return word
+        if len(choices) == 1:
+            return next(iter(choices))
+        return word.lower()
+    title = re.sub(r"[^\W\d_]+", restore, title)
+    return title[:1].upper() + title[1:]
