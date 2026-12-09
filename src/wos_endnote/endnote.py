@@ -26,6 +26,10 @@ def _reject_embedded_wos(lines, source, start):
     """Fail closed on an actual WOS record embedded in a Tagged record."""
     candidate = None
     for index, line in enumerate(lines):
+        if (line.startswith("FN ") and index + 2 < len(lines)
+                and lines[index + 1] == "VR 1.0"
+                and (lines[index + 2].startswith("PT ") or lines[index + 2] == "EF")):
+            raise ValueError(f"{source}:{start + index}: embedded WOS file header")
         if line.startswith("PT "):
             candidate = index
         elif line == "ER" and candidate is not None:

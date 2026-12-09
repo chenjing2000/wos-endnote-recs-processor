@@ -129,3 +129,7 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 ## 14. E7 综合审查（第一批）
 
 安全整改：所有输出入口拒绝 PDF 扩展名、已有 PDF 签名、配置保留名、最终输出符号链接；原生 WOS writer 类型校验；重复 DOI/UT 单独处理，冲突整组保留；占位符或无效 DOI 不自动查重；不同 Reference Type 不自动删除，非 Journal Article 不解读 %=；重复 WOS 名称字段保留；附件关联阻止重复身份或标题歧义。新增 14 项专项测试（Windows junction 专项仅 Windows 执行）；CI 待核实。真实数据及最终验收仍待落实。
+
+## 15. E7 综合审查（第二批）
+
+修正全大写标题夹混合大小写术语、紧凑公式和 HTML 上下标，增加 IFAC/AI 期刊缩写；拒绝 EndNote 内嵌不完整 WOS 文件头、JCR 非普通文件路径；PDF 文件签名误判边界收紧。新增 7 项专项/验收脚本测试。新增 tests/real_data_regression.py 与 docs/ACCEPTANCE.md，用户本机执行真实 WOS、EndNote、PDF 及展示软件验收。已独立核对当前会话真实样本原始内容：RL2026.txt 1087 条、第二份 18 条，全部 Journal Article，均无新版 %=，无重复 %T/%R/%M；不迁移旧指标。当前容器无法连接 GitHub 拉取完整源码，未以 E7 程序重新执行真实样本回归；4000 条 WOS 和实际 JCR 文件未取得。CI 待核实，E8 未执行，不合并 PR。

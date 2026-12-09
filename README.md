@@ -139,4 +139,4 @@ WOS 写 IF/JQ，不写 AAC；EndNote Journal Article 写 %3/%4/%#，保留 %= �
 
     python -m unittest discover -s tests -v
 
-公共 API 包含 read_records、write_records、record_stats、deduplicate、filter_records、remove_fields、format_records、enrich_records、shorten_records、attach_records；原 WOS Python API 保留。API 写空集合须提供已识别的源格式，并传入全部输入路径；附件使用 write_attachment_outputs 联合预检。示例见 examples/process_wos.py，设计见 [DESIGN.md](docs/DESIGN.md)，CI 及真实数据验收进展见 [HANDOFF.md](docs/HANDOFF.md)。本分支尚未合并，最终实际数据及 EndNote 验收尚待完成。
+公共 API 包含 read_records、write_records、record_stats、deduplicate、filter_records、remove_fields、format_records、enrich_records、shorten_records、attach_records；原 WOS Python API 保留。API 写空集合须提供已识别的源格式，并传入全部输入路径；附件使用 write_attachment_outputs 联合预检。示例见 examples/process_wos.py，设计见 [DESIGN.md](docs/DESIGN.md)，CI 及真实数据验收进展见 [HANDOFF.md](docs/HANDOFF.md)，本机验收及真实数据回归命令见 [ACCEPTANCE.md](docs/ACCEPTANCE.md)。本分支尚未合并，最终实际数据及 EndNote 验收尚待完成。

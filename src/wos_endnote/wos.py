@@ -182,7 +182,7 @@ def _check_output_kind(path):
         # Only inspect the existing destination's signature, not a PDF's body.
         # A renamed PDF/hard-link can otherwise evade the extension check.
         with resolved.open("rb") as stream:
-            if b"%PDF-" in stream.read(1024):
+            if re.search(rb"(?:^|[\r\n])%PDF-[0-9]\.[0-9]", stream.read(1024)):
                 raise ValueError(f"Output contains a PDF signature: {resolved}")
     return resolved
 

@@ -83,3 +83,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 ### E7 安全整改（第一批）
 
 所有输出入口共同保护 PDF 扩展名、已有 PDF 签名和配置文件保留名，最终输出符号链接拒绝，CLI 不先解析最终链接；配置路径参与各命令预检。签名检查只读取已有目标的前 1024 字节，不读 PDF 正文。原生 WOS writer 校验记录类型。DOI/UT 按独立字段值分组；无效 DOI 或占位符不作身份键，重复冲突标识整组保留；不同 EndNote Reference Type 保护。非 Journal Article 不解释 %= 为引用次数。WOS 重复名称字段保留；附件处理不关联重复身份及标题歧义。原 WOS/EndNote 删除标签配置不变。
+
+### E7 边界整改（第二批）
+
+标题保留常见紧凑变量表达式、HTML 上下标以及原混合大小写术语；补充 IFAC/AI 期刊缩写。此规则不解析任意数学式，未标注复杂公式仍需人工检查。EndNote 内嵌完整 WOS 头即报错，即使后续记录不完整。JCR 路径存在但非普通文件报错。PDF 目标签名只匹配行首版本头，普通报告中的字符串不误判。新增可选本地真实数据回归脚本及 Windows 验收手册，真实数据不提交。历史配置 tags.ignore 与 tags.ignore.endnote 不变。

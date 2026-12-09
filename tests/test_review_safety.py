@@ -139,3 +139,59 @@ class SafetyReviewTests(unittest.TestCase):
             self.assertEqual(len(result.index.issues),1)
         finally:
             os.rmdir(junction)
+
+
+class BoundaryReviewTests(unittest.TestCase):
+    def test_mixed_case_term_in_uppercase_title(self):
+        from wos_endnote import normalize_title
+        config=Config({}, {g:() for g in "abc"}, {}, ("MPC",), ())
+        title="ROBOT CONTROL USING dSPACE AND MPC"
+        expected="Robot control using dSPACE and MPC"
+        self.assertEqual(normalize_title(title,config),expected)
+        self.assertEqual(normalize_title(expected,config),expected)
+
+    def test_protected_compact_math_and_html(self):
+        from wos_endnote import normalize_title
+        config=Config({}, {g:() for g in "abc"}, {}, (), ())
+        for title,expected in (
+            ("x+y MODEL CONTROL","x+y model control"),
+            ("h∞ CONTROL","h∞ control"),
+            ("H<sub>2</sub> CONTROL","H<sub>2</sub> control"),
+            ("x^2+y^2 MODEL CONTROL","x^2+y^2 model control"),
+            ("MODEL-BASED CONTROL","Model-based control"),
+        ):
+            with self.subTest(title=title):
+                self.assertEqual(normalize_title(title,config),expected)
+                self.assertEqual(normalize_title(expected,config),expected)
+
+    def test_known_journal_acronyms(self):
+        from wos_endnote import journal_display
+        self.assertEqual(journal_display("IFAC JOURNAL OF SYSTEMS AND CONTROL"),
+                         "IFAC Journal of Systems and Control")
+        self.assertEqual(journal_display("FRONTIERS IN ROBOTICS AND AI"),
+                         "Frontiers in Robotics and AI")
+
+    def test_truncated_wos_header_in_endnote_rejected(self):
+        with self.assertRaises(ValueError):
+            enw(extra=("%Z Notes","FN Clarivate Analytics Web of Science",
+                       "VR 1.0","PT J","TI Incomplete"))
+
+    def test_invalid_jcr_path_rejected(self):
+        from wos_endnote import load_config
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/"group_refs.txt").write_text(
+                "journals.a|A\njournals.b|B\njournals.c|C\n"
+                "words.ignore.a|a\nwords.ignore.b|b\nwords.ignore.c|c\n"
+                "tags.ignore|C1\n",encoding="utf-8")
+            (root/"properwords.txt").write_text("MPC\n",encoding="utf-8")
+            (root/"JCRZKY.txt").mkdir()
+            with self.assertRaises(ValueError):
+                load_config(root)
+
+    def test_pdf_string_in_text_is_not_pdf_header(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"report.txt"
+            path.write_text("Title includes %PDF-1.7 in text",encoding="utf-8")
+            atomic_text(path,"new report")
+            self.assertEqual(path.read_text(encoding="utf-8"),"new report")

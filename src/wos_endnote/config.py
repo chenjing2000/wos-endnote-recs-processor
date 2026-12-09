@@ -54,6 +54,8 @@ def load_config(folder, *, jcr_year=2025):
             journals[key] = group.upper()
     metrics = {}
     path = folder / "JCRZKY.txt"
+    if (path.exists() or path.is_symlink()) and not path.is_file():
+        raise ValueError(f"{path}: JCR source is not a regular file")
     loaded = path.is_file()
     if loaded:
         for n, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
@@ -85,7 +87,7 @@ def load_config(folder, *, jcr_year=2025):
 
 
 JOURNAL_WORDS = {w.casefold(): w for w in
-                 "and for in of on the with ACM AIAA ASME CAA ESAIM IEEE IET I II III IV IMA ISA SIAM".split()}
+                 "and for in of on the with ACM AI AIAA ASME CAA ESAIM IEEE IET IFAC I II III IV IMA ISA SIAM".split()}
 
 def journal_display(name):
     return " ".join(re.sub(r"[^\W_]+",
@@ -99,7 +101,13 @@ def journal_display(name):
 _FUNCTION_WORDS = frozenset(
     "a an and as at be by for from in is it of on or so the to up via with".split()
 )
+# Protect compact variable expressions, without treating ordinary hyphenated
+# words as formulas. This is not a parser for arbitrary mathematical notation.
+_ATOM = r"(?:[A-Za-z](?:[0-9]+|_[A-Za-z0-9]+)?|[0-9]+(?:\.[0-9]+)?)"
+_COMPACT_MATH = r"(?<!\w)" + _ATOM + r"(?:[+\-*/=^<>−×÷]" + _ATOM + r")+(?!\w)"
+_HTML_MATH = r"[A-Za-z0-9]+<(?:sub|sup)>[^<>]+</(?:sub|sup)>"
 _TITLE_TOKEN = re.compile(
+    _COMPACT_MATH + "|" + _HTML_MATH + "|" +
     r"\$\$[^$]+\$\$|\$[^$]+\$|\\\([^)]*\\\)|\\\[[^\]]*\\\]"
     r"|<[^<>]+>|&(?:#[0-9]+|#x[0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]+);"
     r"|\\[A-Za-z]+|[^\W_]+(?:_[^\W_]+)*|[^\W\d_][∞]", re.UNICODE
@@ -117,7 +125,7 @@ def normalize_title(title, config):
         if len(word) >= 2:
             candidates.setdefault(word.casefold(), set()).add(word)
     plain_words = [m[0] for m in _TITLE_TOKEN.finditer(title)
-                   if m[0].isalpha() and not (
+                   if m[0].isalpha() and (m[0].isupper() or m[0].islower() or m[0].istitle()) and not (
                        len(m[0]) == 1 and m.end() < len(title)
                        and title[m.end()] in "∞₂₁₀₃₄₅₆₇₈₉")]
     all_caps = bool(plain_words) and all(word.isupper() for word in plain_words)
@@ -133,8 +141,8 @@ def normalize_title(title, config):
             # An uppercase short word in otherwise mixed text may be an acronym.
             return word if not all_caps and word.isupper() and len(word) > 1 else key
         choices = candidates.get(key, set())
-        if not all_caps and (word.isupper() and len(word) >= 2 or
-                             not word.islower() and not word.istitle()):
+        if (not word.isupper() and not word.islower() and not word.istitle()
+                or not all_caps and word.isupper() and len(word) >= 2):
             return word
         if len(choices) == 1:
             return next(iter(choices))
@@ -149,9 +157,10 @@ def normalize_title(title, config):
         return restore(match)
 
     result = _TITLE_TOKEN.sub(protected_restore, title)
-    # Do not alter case inside leading markup, math or intentionally mixed case.
-    if result and result[0].islower() and not re.match(r"^[^\W_]+\d", result):
-        first = re.match(r"[^\W_]+", result)
-        if first and first[0].islower() and not any(ch.isdigit() for ch in first[0]):
-            result = result[:1].upper() + result[1:]
+    # Capitalize only a leading plain word, never a protected formula.
+    first = _TITLE_TOKEN.match(result)
+    if (first and first[0].isalpha() and first[0].islower()
+            and not (len(first[0]) == 1 and first.end() < len(result)
+                     and result[first.end()] in "∞₂₁₀₃₄₅₆₇₈₉")):
+        result = result[:1].upper() + result[1:]
     return result
