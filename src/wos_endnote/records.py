@@ -284,3 +284,60 @@ def record_stats(records):
         with_attachments=sum(bool(r.attachments) for r in records),
         format=fmt,
     )
+
+
+
+def replace_fields(record, replacements):
+    """Return a native record with only specified field occurrences replaced.
+
+    Values are strings or sequences of strings (one new tag per value).
+    Existing equal occurrences are left untouched. New WOS fields precede ER;
+    new EndNote fields follow existing fields. Structural fields are protected.
+    """
+    fmt = format_of_records([record])
+    if fmt == RecordFormat.WOS:
+        def tag_of(line):
+            match = WOS_TAG.fullmatch(line)
+            return match[1] if match else None
+        valid = lambda tag: re.fullmatch(r"[A-Z0-9]{2}", tag) and tag not in {
+            "FN", "VR", "PT", "ER", "EF"}
+    else:
+        def tag_of(line):
+            entry = split_tag(line)
+            return entry[0] if entry else None
+        valid = lambda tag: re.fullmatch(r"%[!-~]", tag) and tag != "%0"
+
+    changes = {}
+    for tag, value in replacements.items():
+        if not valid(tag):
+            raise ValueError(f"Cannot replace structural or invalid tag: {tag}")
+        values = (value,) if isinstance(value, str) else tuple(value)
+        if any(not isinstance(v, str) or any(c in v for c in "\r\n\x00") for v in values):
+            raise ValueError(f"Invalid replacement value for {tag}")
+        if list(values) != record.fields.get(tag, []):
+            changes[tag] = values
+    if not changes:
+        return record
+
+    lines = []
+    seen = set()
+    skip = False
+    for line in record.raw_lines:
+        tag = tag_of(line)
+        if tag is not None:
+            skip = tag in changes
+            if skip and tag not in seen:
+                lines.extend(f"{tag} {v}" for v in changes[tag])
+                seen.add(tag)
+            if fmt == RecordFormat.WOS and tag == "ER":
+                for missing, values in changes.items():
+                    if missing not in seen:
+                        lines.extend(f"{missing} {v}" for v in values)
+                        seen.add(missing)
+        if not skip:
+            lines.append(line)
+    if fmt == RecordFormat.ENDNOTE:
+        for tag, values in changes.items():
+            if tag not in seen:
+                lines.extend(f"{tag} {v}" for v in values)
+    return type(record)(tuple(lines), record.source, record.line)

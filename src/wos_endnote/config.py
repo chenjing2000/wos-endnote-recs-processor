@@ -84,19 +84,70 @@ def load_config(folder, *, jcr_year=2025):
                   metrics, proper, tags, jcr_year, loaded, source_paths, endnote_tags)
 
 
+JOURNAL_WORDS = {w.casefold(): w for w in
+                 "and for in of on the with ACM AIAA ASME CAA ESAIM IEEE IET I II III IV IMA ISA SIAM".split()}
+
+def journal_display(name):
+    return " ".join(re.sub(r"[^\W_]+",
+                           lambda m: JOURNAL_WORDS.get(m[0].casefold(), m[0].capitalize()),
+                           w) for w in name.split())
+
+
+
+# Function words can also occur as short acronyms in properwords.txt.
+# Do not interpret ordinary words in an all-capitals title as acronyms.
+_FUNCTION_WORDS = frozenset(
+    "a an and as at be by for from in is it of on or so the to up via with".split()
+)
+_TITLE_TOKEN = re.compile(
+    r"\$\$[^$]+\$\$|\$[^$]+\$|\\\([^)]*\\\)|\\\[[^\]]*\\\]"
+    r"|<[^<>]+>|&(?:#[0-9]+|#x[0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]+);"
+    r"|\\[A-Za-z]+|[^\W_]+(?:_[^\W_]+)*|[^\W\d_][∞]", re.UNICODE
+)
+
+
 def normalize_title(title, config):
-    """Sentence case for display only; preserve existing acronyms and mixed case."""
+    """Sentence case, protecting known terms, mixed-case tokens and formulas.
+
+    Whole-title uppercase input is not evidence that every word is an acronym.
+    Unknown uppercase acronyms in such titles cannot be identified reliably.
+    """
     candidates = {}
     for word in config.properwords:
-        if len(word) >= 3:
+        if len(word) >= 2:
             candidates.setdefault(word.casefold(), set()).add(word)
+    all_caps = title.isupper()
+
     def restore(match):
         word = match[0]
-        choices = candidates.get(word.casefold(), set())
-        if word.isupper() and len(word) >= 2 or (not word.islower() and not word.istitle()):
+        if (word.startswith(("$", "\\", "<", "&")) or
+                any(ch.isdigit() for ch in word) or "_" in word or
+                not word.isalpha()):
+            return word
+        key = word.casefold()
+        if key in _FUNCTION_WORDS:
+            # An uppercase short word in otherwise mixed text may be an acronym.
+            return word if not all_caps and word.isupper() and len(word) > 1 else key
+        choices = candidates.get(key, set())
+        if not all_caps and (word.isupper() and len(word) >= 2 or
+                             not word.islower() and not word.istitle()):
             return word
         if len(choices) == 1:
             return next(iter(choices))
         return word.lower()
-    title = re.sub(r"[^\W\d_]+", restore, title)
-    return title[:1].upper() + title[1:]
+
+    # H-infinity and other one-letter mathematical symbols retain their case.
+    # The token pattern's ordinary word alternative also matches the H alone.
+    def protected_restore(match):
+        if (len(match[0]) == 1 and match.end() < len(title)
+                and title[match.end()] in "∞₂₁₀₃₄₅₆₇₈₉"):
+            return match[0]
+        return restore(match)
+
+    result = _TITLE_TOKEN.sub(protected_restore, title)
+    # Do not alter case inside leading markup, math or intentionally mixed case.
+    if result and result[0].islower() and not re.match(r"^[^\W_]+\d", result):
+        first = re.match(r"[^\W_]+", result)
+        if first and first[0].islower() and not any(ch.isdigit() for ch in first[0]):
+            result = result[:1].upper() + result[1:]
+    return result

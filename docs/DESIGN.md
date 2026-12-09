@@ -67,3 +67,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 ### E3 实现细则
 
 关键词字段可用通用 title、abstract、keywords 或原生别名 TI/AB/DE/ID/%T/%X/%K。WOS 的 DE、ID 单独指定时仍独立，通用 keywords 或 %K 搜索两者；EndNote 的 DE、ID 或 keywords 均对应 %K，无法恢复来源分类。保留 V1 匹配文本拼接方式。可选 tags.ignore.endnote（大小写敏感，不能含 %0），未配置则不默认删除任何 EndNote 字段。write_records 空集合须显式提供已识别的源格式，仅限输出 API；输入识别无手动覆盖。EndNote %9 缺失时 document_types 回退到 %0 的文献类型，不推断 Article/Review。
+
+### E4 实现细则
+
+标题及期刊共享规范化函数；全大写标题按句式大小写恢复已知术语，保留数字型术语、常见公式/标记与原有混合大小写，无法可靠推断全大写文本中的未登记缩写。EndNote 有重复标量名称字段时保守保留该字段；其他名称正常处理。EndNote 指标写入仅限 Journal Article，其他 Reference Types 的 Custom 字段可能有不同含义，原样保留。AAC 与 JCR 匹配独立；未匹配期刊仍可计算 AAC。enrich 输出另附 enrichment-report.txt（CLI E6 接入），报告当前 JCR 数据年、参考日期和逐条匹配/未刷新状态。API 以调用方提供的最新 Config 为准，CLI 每次重新加载本地 JCR。replace_fields 支持多个新同名字段，供附件使用。

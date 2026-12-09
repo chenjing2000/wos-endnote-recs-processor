@@ -4,25 +4,18 @@ from datetime import date
 from pathlib import Path
 import re
 
-from .config import journal_key, load_config, normalize_title
+from .config import journal_key, load_config, normalize_title, journal_display
 from .wos import atomic_text, check_outputs, legacy_citation_score, read_wos
 
 # Match the legacy explicit DOI marker; do not infer identifiers from other text.
 REFERENCE_DOI = re.compile(r"\bDOI\s*:?\s*(?:https?://(?:dx\.)?doi\.org/)?(10\.\d{4,9}/\S+)", re.I)
-JOURNAL_WORDS = {w.casefold(): w for w in
-                 "and for in of on the with ACM AIAA ASME CAA ESAIM IEEE IET I II III IV IMA ISA SIAM".split()}
+
 
 
 def extract_reference_dois(record):
     """Preserve DOI spelling and order, including repeated references."""
     return [doi for reference in record.fields.get("CR", ())
             for doi in REFERENCE_DOI.findall(reference)]
-
-
-def journal_display(name):
-    return " ".join(re.sub(r"[^\W_]+",
-                           lambda m: JOURNAL_WORDS.get(m[0].casefold(), m[0].capitalize()),
-                           w) for w in name.split())
 
 
 def first_author(record):
