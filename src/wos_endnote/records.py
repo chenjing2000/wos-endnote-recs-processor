@@ -1,12 +1,14 @@
 """Automatic format identification and independent readers for WOS/EndNote."""
+from dataclasses import dataclass
 from enum import Enum
 import os
 from pathlib import Path
 import re
 from typing import Protocol, runtime_checkable
 
-from .endnote import read_endnote, split_tag
-from .wos import TAG as WOS_TAG, normalize_doi, read_wos
+from .endnote import EndNoteRecord, read_endnote, write_endnote, remove_endnote_fields, split_tag
+from .wos import (TAG as WOS_TAG, WosRecord, normalize_doi, read_wos, write_wos,
+                  remove_fields as remove_wos_fields)
 
 
 @runtime_checkable
@@ -173,3 +175,112 @@ def read_records(paths):
         raise ValueError("Cannot combine WOS and EndNote files")
     reader = read_wos if formats[0] == RecordFormat.WOS else read_endnote
     return reader(paths)
+
+
+def format_of_records(records):
+    """Return the format of a nonempty homogeneous record collection."""
+    fmt = None
+    for record in records:
+        if isinstance(record, WosRecord):
+            current = RecordFormat.WOS
+        elif isinstance(record, EndNoteRecord):
+            current = RecordFormat.ENDNOTE
+        else:
+            raise TypeError("Expected WosRecord or EndNoteRecord")
+        if fmt is not None and fmt != current:
+            raise ValueError("Cannot combine WOS and EndNote records")
+        fmt = current
+    return fmt
+
+
+def write_records(records, path, *, record_format=None, inputs=()):
+    """Write native format; empty results require the known input format.
+
+    The optional format is for serialization only, not an input override.
+    """
+    records = list(records)
+    fmt = format_of_records(records)
+    requested = RecordFormat(record_format) if record_format is not None else None
+    if fmt is not None and requested is not None and fmt != requested:
+        raise ValueError("Output format does not match records")
+    fmt = fmt or requested
+    if fmt is None:
+        raise ValueError("Empty output requires its source record format")
+    writer = write_wos if fmt == RecordFormat.WOS else write_endnote
+    writer(records, path, inputs=inputs)
+
+
+def remove_fields(records, tags):
+    """Remove native tags and their continuations without changing the inputs."""
+    records = list(records)
+    tags = [tags] if isinstance(tags, str) else list(tags)
+    fmt = format_of_records(records)
+    if fmt == RecordFormat.ENDNOTE or (fmt is None and tags and
+                                        all(t.startswith("%") for t in tags)):
+        return remove_endnote_fields(records, tags)
+    return remove_wos_fields(records, tags)
+
+
+KEYWORD_FIELDS = frozenset(("title", "abstract", "keywords", "TI", "AB",
+                            "DE", "ID", "%T", "%X", "%K"))
+
+
+def keyword_texts(record, fields):
+    """Resolve shared names and native aliases without changing V1 matching.
+
+    DE/ID remain distinct in WOS; EndNote %K has no corresponding distinction.
+    """
+    if isinstance(record, WosRecord):
+        native_keywords = ("DE", "ID")
+    elif isinstance(record, EndNoteRecord):
+        native_keywords = ("%K",)
+    else:
+        raise TypeError("Expected WosRecord or EndNoteRecord")
+    texts = []
+    for name in fields:
+        if name in ("title", "TI", "%T"):
+            texts.append(record.title)
+        elif name in ("abstract", "AB", "%X"):
+            texts.append(record.abstract)
+        elif name in ("keywords", "%K", "DE", "ID"):
+            tags = (name,) if name in native_keywords else native_keywords
+            texts.extend(record.text(tag) for tag in tags)
+        else:
+            raise ValueError(f"Invalid keyword field: {name}")
+    return tuple(dict.fromkeys(texts))
+
+
+@dataclass(frozen=True)
+class RecordStats:
+    records: int
+    missing_doi: int
+    missing_ut: int
+    with_cr: int
+    missing_title: int
+    missing_journal: int
+    missing_year: int
+    missing_abstract: int
+    missing_keywords: int
+    missing_citations: int
+    with_attachments: int
+    format: RecordFormat | None
+
+
+def record_stats(records):
+    """Count present/missing metadata; zero citations is not missing."""
+    records = list(records)
+    fmt = format_of_records(records)
+    return RecordStats(
+        records=len(records),
+        missing_doi=sum(not r.doi for r in records),
+        missing_ut=sum(not r.ut for r in records),
+        with_cr=sum(bool(r.cited_references) for r in records),
+        missing_title=sum(not r.title for r in records),
+        missing_journal=sum(not r.journal for r in records),
+        missing_year=sum(r.year is None for r in records),
+        missing_abstract=sum(not r.abstract for r in records),
+        missing_keywords=sum(not r.keywords for r in records),
+        missing_citations=sum(r.citations is None for r in records),
+        with_attachments=sum(bool(r.attachments) for r in records),
+        format=fmt,
+    )

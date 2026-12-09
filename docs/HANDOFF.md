@@ -101,3 +101,7 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 新增 Record Protocol 和两种记录的语义属性；共用 DOI/UT 连通分组及冲突判定。保留 WOS 原有质量优先级、撤稿规则、顺序及 API。EndNote 使用受保护字段的精确值多重集合覆盖规则，不拼接数据；只有完整覆盖保护字段且不丢失撤稿状态的候选才能自动保留，否则整组复核。保护 Notes、Research Notes、附件、自定义字段及非明确书目字段（包括未知字段）；独立 Short Title 保护。新指标仅通过新版标签读取。业务提交 `7ce0bc20103c484c2d15ae45da7a1f71d69b384c`。新增 16 项构造测试；[push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48321844816) Windows/Linux × Python 3.11/3.13 四个测试步骤均 73/73（合计 292/292，已核对四份日志）。E2 未重跑真实数据；真实 WOS 回归及 Windows 本机验收仍待进行。保护字段按原始解析值比较，多行与重复标签表示相同附件时可能保守地报告冲突，不会自动丢弃。E3–E8 尚未实施。
 
 下一阶段 E3：通用筛选、统计及字段精简。保持原有筛选规则、报告、输入保护和 V1 回归；增加 EndNote 的对应能力及等价样本测试。
+
+## 10. E3 通用筛选、统计及字段精简
+
+新增 filter_records（旧 filter_wos 同一实现）、record_stats、write_records 及通用 remove_fields。筛选用统一语义属性，原 WOS 默认值与报告判定保持；关键词字段支持 title/abstract/keywords 及原生别名，WOS DE/ID 保持独立，EndNote 合并 %K，不推断来源。EndNote 字段精简保留标签大小写，删除完整字段及续行，禁止删除 %0；group_refs.txt 可选 tags.ignore.endnote，未设置则为空，原 tags.ignore 仍仅用于 WOS。统一写出按记录类型分派，空集合须由调用方提供已知源格式（仅用于输出，无手动输入覆盖）。新增 17 项专项测试，CI 待核实。CLI 暂未切换，E4–E8 尚待开发。

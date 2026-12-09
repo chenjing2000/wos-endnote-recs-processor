@@ -63,3 +63,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 
 ## 验收
 保留 V1 43 项及 4000 篇回归（3319 selected、5 review、2 excluded、674 duplicates）；新增识别阈值/第十条/第十一条/混合格式/空文件、两格式等价筛选、真实 EndNote 样本读写、续行及用户数据保护、指标更新与缺失、标题标准化、附件默认非递归及递归/全部匹配/已有跳过/路径续行、shorts 四行、CLI 及 Windows/Linux × Python 3.11/3.13 CI。EndNote 配置的小样本人工验收不等于 Python V2 验收。完成代码审查和 Windows 实机后合并。
+
+### E3 实现细则
+
+关键词字段可用通用 title、abstract、keywords 或原生别名 TI/AB/DE/ID/%T/%X/%K。WOS 的 DE、ID 单独指定时仍独立，通用 keywords 或 %K 搜索两者；EndNote 的 DE、ID 或 keywords 均对应 %K，无法恢复来源分类。保留 V1 匹配文本拼接方式。可选 tags.ignore.endnote（大小写敏感，不能含 %0），未配置则不默认删除任何 EndNote 字段。write_records 空集合须显式提供已识别的源格式，仅限输出 API；输入识别无手动覆盖。EndNote %9 缺失时 document_types 回退到 %0 的文献类型，不推断 Article/Review。

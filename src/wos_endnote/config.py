@@ -24,6 +24,7 @@ class Config:
     jcr_year: int = 2025
     jcr_loaded: bool = True
     source_paths: tuple[Path, ...] = ()
+    endnote_tags: tuple[str, ...] = ()
 
 
 def load_config(folder, *, jcr_year=2025):
@@ -39,7 +40,7 @@ def load_config(folder, *, jcr_year=2025):
             continue
         key, *values = line.split("|")
         key = key.strip().lower()
-        if key not in known or key in groups or not values:
+        if key not in known | {"tags.ignore.endnote"} or key in groups or not values:
             raise ValueError(f"{path}:{n}: invalid or duplicate configuration key {key}")
         groups[key] = tuple(dict.fromkeys(v.strip() for v in values if v.strip()))
     if known - groups.keys():
@@ -76,8 +77,11 @@ def load_config(folder, *, jcr_year=2025):
     tags = tuple(t.upper() for t in groups["tags.ignore"])
     if any(not re.fullmatch(r"[A-Z0-9]{2}", t) or t in {"FN","VR","PT","ER","EF"} for t in tags):
         raise ValueError("Invalid or structural tags.ignore entry")
+    endnote_tags = groups.get("tags.ignore.endnote", ())
+    if any(not re.fullmatch(r"%[!-~]", t) or t == "%0" for t in endnote_tags):
+        raise ValueError("Invalid or structural tags.ignore.endnote entry")
     return Config(journals, {g:groups["words.ignore."+g] for g in "abc"},
-                  metrics, proper, tags, jcr_year, loaded, source_paths)
+                  metrics, proper, tags, jcr_year, loaded, source_paths, endnote_tags)
 
 
 def normalize_title(title, config):

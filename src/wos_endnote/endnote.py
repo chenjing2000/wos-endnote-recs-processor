@@ -208,3 +208,23 @@ def write_endnote(records, path, *, inputs=()):
         raise ValueError("Expected EndNoteRecord objects")
     check_outputs([path], [*inputs, *(r.source for r in records)])
     atomic_text(path, endnote_text(records), "utf-8-sig")
+
+
+def remove_endnote_fields(records, tags):
+    """Remove complete field occurrences, including all their continuation lines."""
+    tags = set([tags] if isinstance(tags, str) else tags)
+    if "%0" in tags or any(not re.fullmatch(r"%[!-~]", t) for t in tags):
+        raise ValueError("Cannot remove structural or invalid EndNote tags")
+    result = []
+    for record in records:
+        if not isinstance(record, EndNoteRecord):
+            raise TypeError("Expected EndNoteRecord")
+        lines, skip = [], False
+        for line in record.raw_lines:
+            entry = split_tag(line)
+            if entry:
+                skip = entry[0] in tags
+            if not skip:
+                lines.append(line)
+        result.append(EndNoteRecord(tuple(lines), record.source, record.line))
+    return result

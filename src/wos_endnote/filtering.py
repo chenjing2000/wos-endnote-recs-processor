@@ -7,6 +7,7 @@ import math
 import json
 import unicodedata
 from .config import journal_key
+from .records import RecordFormat, format_of_records, keyword_texts, KEYWORD_FIELDS
 from .wos import atomic_text, check_outputs, legacy_citation_score
 
 
@@ -54,8 +55,8 @@ class FilterOptions:
             if lo is not None and hi is not None and lo > hi:
                 raise ValueError("Minimum exceeds maximum")
         for tags in (self.include_fields,self.exclude_fields):
-            if not tags or set(tags) - {"TI","AB","DE","ID"}:
-                raise ValueError("Keyword fields must be TI, AB, DE or ID")
+            if not tags or set(tags) - KEYWORD_FIELDS:
+                raise ValueError("Keyword fields must be title, abstract, keywords, TI, AB, DE, ID, %T, %X or %K")
 
 
 def normalize_text(s):
@@ -90,10 +91,11 @@ class FilterResult:
     jcr_year: int = 2025
     jcr_loaded: bool = False
     config_paths: tuple = ()
+    record_format: RecordFormat | None = None
 
 
 def check_journal(r, options, config, allowed_journals, denied_journals, uses_jcr, action, require, reject):
-    key = journal_key(r.text("SO"))
+    key = journal_key(r.journal)
     group = config.journals.get(key)
     metrics = config.metrics.get(key)
     if options.journal_groups and group not in options.journal_groups:
@@ -114,7 +116,7 @@ def check_journal(r, options, config, allowed_journals, denied_journals, uses_jc
 
 
 def check_citations(r, options, require):
-    py, tc = r.integer("PY"), r.integer("TC")
+    py, tc = r.year, r.citations
     require(py,options.min_year,options.max_year,"PY")
     require(tc,options.min_citations,None,"TC")
     require(legacy_citation_score(tc,py,options.reference_date),
@@ -122,26 +124,31 @@ def check_citations(r, options, require):
 
 
 def check_keywords(r, options, include, exclude, ignores, action, reject, review):
-    title = normalize_text(r.text("TI"))
+    title = normalize_text(r.title)
     for g in "abc":
         matched = hits(ignores[g],[title])
         if matched:
             action(getattr(options,"ignore_"+g),f"ignore.{g}: "+", ".join(matched))
-    included = hits(include,[normalize_text(r.text(t)) for t in options.include_fields])
+    inclusion_texts = keyword_texts(r, options.include_fields)
+    included = hits(include, [normalize_text(t) for t in inclusion_texts])
     if include and not included:
-        if not any(r.text(t) for t in options.include_fields):
+        if not any(inclusion_texts):
             review.append("missing inclusion fields")
         else:
             reject.append("no inclusion keyword")
-    matched = hits(exclude,[normalize_text(r.text(t)) for t in options.exclude_fields])
+    matched = hits(exclude, [normalize_text(t) for t in keyword_texts(r, options.exclude_fields)])
     if matched:
         reject.append("excluded keyword: "+", ".join(matched))
 
 
-def filter_wos(records, options, config, *, conflicts=()):
+def filter_records(records, options, config, *, conflicts=()):
+    """Apply identical selection rules to one native record format."""
     options.validate()
+    records = list(records)
+    fmt = format_of_records(records)
     result = FilterResult(options=options, jcr_year=config.jcr_year,
-                          jcr_loaded=config.jcr_loaded, config_paths=config.source_paths)
+                          jcr_loaded=config.jcr_loaded, config_paths=config.source_paths,
+                          record_format=fmt)
     conflict_ids = {id(r) for r in conflicts}
     include = compile_words(options.include_words)
     exclude = compile_words(options.exclude_words)
@@ -170,7 +177,7 @@ def filter_wos(records, options, config, *, conflicts=()):
         group, metrics = check_journal(r, options, config, allowed_journals,
                                        denied_journals, uses_jcr, action, require, reject)
         check_citations(r, options, require)
-        types = {t.strip().casefold() for t in r.text("DT").split(";") if t.strip()}
+        types = {t.strip().casefold() for t in r.document_types if t.strip()}
         if options.exclude_retracted and "retracted publication" in types:
             reject.append("retracted publication")
         if options.document_types:
@@ -181,8 +188,8 @@ def filter_wos(records, options, config, *, conflicts=()):
         check_keywords(r, options, include, exclude, ignores, action, reject, review)
         if id(r) in conflict_ids:
             review.append("DOI/UT identity conflict")
-        for tag in ("DI","UT","AB"):
-            if not r.text(tag):
+        for tag, value in (("DI", r.doi), ("UT", r.ut), ("AB", r.abstract)):
+            if not value:
                 flags.append("missing "+tag)
         status = "excluded" if reject else "review" if review else "selected"
         getattr(result,status).append(r)
@@ -190,12 +197,18 @@ def filter_wos(records, options, config, *, conflicts=()):
     return result
 
 
+# Preserve the existing public API and WOS report conventions.
+filter_wos = filter_records
+
+
 def write_report(result, path, *, duplicates=(), notes=(), inputs=()):
     duplicates = list(duplicates)
     check_outputs([path],[*inputs,*result.config_paths,*(r.source for r,*_ in result.decisions),
                           *(r.source for r in duplicates)])
     counts = Counter(status for _,status,*_ in result.decisions)
-    lines = ["WOS processing report",
+    fmt = result.record_format or format_of_records(duplicates)
+    label = "EndNote" if fmt == RecordFormat.ENDNOTE else "WOS"
+    lines = [f"{label} processing report",
              f"JCR data year: {result.jcr_year}; file loaded: {result.jcr_loaded}",
              "Options: "+json.dumps(asdict(result.options),default=str,ensure_ascii=False,sort_keys=True),
              f"Input: {len(result.decisions)+len(duplicates)}",
@@ -205,9 +218,9 @@ def write_report(result, path, *, duplicates=(), notes=(), inputs=()):
              f"JCR missing: {sum(m is None for _,_,_,_,m in result.decisions)}",
              *notes, ""]
     for r,status,reasons,group,metrics in result.decisions:
-        lines.append(f"{status.upper()} | {r.source}:{r.line} | {r.text('UT')} | "
-                     f"{r.text('DI')} | {r.text('TI')} | group={group}; JCR={metrics} | "
+        lines.append(f"{status.upper()} | {r.source}:{r.line} | {r.ut} | "
+                     f"{r.doi} | {r.title} | group={group}; JCR={metrics} | "
                      +"; ".join(reasons))
     for r in duplicates:
-        lines.append(f"DUPLICATE | {r.source}:{r.line} | {r.text('UT')} | {r.text('DI')} | {r.text('TI')}")
+        lines.append(f"DUPLICATE | {r.source}:{r.line} | {r.ut} | {r.doi} | {r.title}")
     atomic_text(path,"\n".join(lines)+"\n")
