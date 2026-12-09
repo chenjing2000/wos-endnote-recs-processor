@@ -113,3 +113,7 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 新增 formatting.py：format_records、enrich_records、write_enrichment_report；公共 replace_fields 仅更新指定字段，保护结构和其他原始行。两格式共享标题/期刊算法；修正全大写标题，保护已知术语、常见公式及混合大小写。独立 Short Title 保留；EndNote 多个同名标题/短标题/期刊字段保守地不改该字段。WOS IF/JQ；EndNote Journal Article %3/%4/%#，不覆盖其他文献类型的 Custom 字段；AAC 单独计算，缺失引用次数或年份保留原值。未匹配保留旧指标并报告，不迁移旧标签。API 使用调用方最新加载的配置，CLI E6 每次重新读取。业务提交 `b02bbc30ca83e1e2a36634a7ec8f46315e6eded9`，修正提交 `1d70b0e90385b431497f52b32cef8a399d8b2fe5`。首轮 CI 发现含小写 LaTeX 公式的全大写标题误判，已修复：仅普通文字参与整体大小写判定。新增 21 项测试；[修正后 push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48324109179) Windows/Linux × Python 3.11/3.13 各 111/111（累计 444/444，已核对四份日志）。E4 未重跑真实数据，实际术语与数学表达式仍需样本复核；全大写标题中的未登记纯字母缩写不能可靠恢复；重复 EndNote 标量名称字段保守地跳过。E5–E8 尚未完成。
 
 下一阶段 E5：PDF 附件递归搜索与关联，默认非递归，显式 --recursive，单次构建内存索引，规范化标题精确匹配，全部匹配路径写成独立 %>，已有附件跳过，禁止修改 PDF 文件。复用 replace_fields，覆盖身份歧义、目录循环、路径保护与重复执行测试。
+
+## 12. E5 PDF 附件关联
+
+新增 attachments.py，EndNote attach_records/build_pdf_index/write_attachment_outputs。默认非递归；显式 recursive；目录遍历一次构建内存索引，仅规范化精确匹配；全部匹配路径独立 %>；已有非空附件原样跳过；同键多条记录需共同 DOI 或 UT 且无身份/标题冲突，否则保留并报告。目录链接/联接点跳过，扫描错误报告；输出与报告共同预检，保护原始输入及已扫描 PDF。新增 21 项专项测试，CI 待核实。保留 E3 tags.ignore 与可选 tags.ignore.endnote 两套原生标签配置，不实施此前撤销的混合标签方案。CLI 仍待 E6。

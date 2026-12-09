@@ -12,3 +12,6 @@ from .records import (Record, RecordFormat, detect_format, read_records, write_r
 
 from .formatting import (format_records, enrich_records, EnrichmentResult,
                          write_enrichment_report)
+
+from .attachments import (pdf_title_key, build_pdf_index, attach_records,
+                          AttachmentResult, write_attachment_outputs)

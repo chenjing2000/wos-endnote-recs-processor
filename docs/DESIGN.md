@@ -71,3 +71,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 ### E4 实现细则
 
 标题及期刊共享规范化函数；全大写标题按句式大小写恢复已知术语，保留数字型术语、常见公式/标记与原有混合大小写，无法可靠推断全大写文本中的未登记缩写。EndNote 有重复标量名称字段时保守保留该字段；其他名称正常处理。EndNote 指标写入仅限 Journal Article，其他 Reference Types 的 Custom 字段可能有不同含义，原样保留。AAC 与 JCR 匹配独立；未匹配期刊仍可计算 AAC。enrich 输出另附 enrichment-report.txt（CLI E6 接入），报告当前 JCR 数据年、参考日期和逐条匹配/未刷新状态。API 以调用方提供的最新 Config 为准，CLI 每次重新加载本地 JCR。replace_fields 支持多个新同名字段，供附件使用。
+
+### E5 实现细则
+
+附件匹配键采用 NFKC、casefold、普通标点/下划线/连字符分隔、空白合并；保留数学符号、数字、词序，不删除版本/年份后缀，不使用 Short Title 或模糊匹配。同键多条题录须具有相同规范化原始标题、共同 DOI 或 UT 且无冲突 DOI；否则不自动添加（已有附件也参与歧义判断，但保持原样）。重复 Title 字段报告冲突。根目录错误报错；子目录错误和跳过的链接/联接点记录为扫描问题；不读取 PDF 内容。输出与报告预检，拒绝 PDF 路径及扫描所得 PDF 的路径/硬链接碰撞。明确保留 E3 的 tags.ignore（WOS）及可选 tags.ignore.endnote（EndNote），不混合或转换标签。
