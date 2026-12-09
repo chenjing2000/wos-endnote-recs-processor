@@ -8,19 +8,21 @@ from .config import journal_key, load_config, normalize_title
 from .wos import atomic_text, check_outputs, legacy_citation_score, read_wos
 
 # Match the legacy explicit DOI marker; do not infer identifiers from other text.
-REFERENCE_DOI = re.compile(r"\bDOI\s*(?:https?://(?:dx\.)?doi\.org/)?(10\.\d{4,9}/\S+)", re.I)
+REFERENCE_DOI = re.compile(r"\bDOI\s*:?\s*(?:https?://(?:dx\.)?doi\.org/)?(10\.\d{4,9}/\S+)", re.I)
 JOURNAL_WORDS = {w.casefold(): w for w in
-                 "and for in of on the with ACM AIAA ASME ESAIM IEEE IET II IMA ISA SIAM".split()}
+                 "and for in of on the with ACM AIAA ASME CAA ESAIM IEEE IET I II III IV IMA ISA SIAM".split()}
 
 
 def extract_reference_dois(record):
     """Preserve DOI spelling and order, including repeated references."""
-    return REFERENCE_DOI.findall(record.text("CR"))
+    return [doi for reference in record.fields.get("CR", ())
+            for doi in REFERENCE_DOI.findall(reference)]
 
 
 def journal_display(name):
-    return " ".join(JOURNAL_WORDS.get(w.casefold(), w.capitalize())
-                    for w in name.split())
+    return " ".join(re.sub(r"[^\W_]+",
+                           lambda m: JOURNAL_WORDS.get(m[0].casefold(), m[0].capitalize()),
+                           w) for w in name.split())
 
 
 def first_author(record):
@@ -61,7 +63,7 @@ class ShortsResult:
 def write_shorts(records, output_path, config, reference_date=None, *, inputs=()):
     records = list(records)
     output_path = Path(output_path)
-    check_outputs([output_path], [*inputs, *(r.source for r in records)])
+    check_outputs([output_path], [*inputs, *config.source_paths, *(r.source for r in records)])
     reference_date = reference_date or date.today()
     atomic_text(output_path, "".join(format_short_record(r, config, reference_date)
                                      for r in records))
@@ -75,10 +77,7 @@ def shorten_wos_records(input_path, output_path=None, config=None, reference_dat
     input_path = Path(input_path).resolve()
     if output_path is None:
         output_path = input_path.with_name(input_path.stem + "-shorts.txt")
-    config_inputs = []
     if config is None:
         config = load_config("data")
-        config_inputs = [Path("data") / n for n in
-                         ("group_refs.txt", "properwords.txt", "JCRZKY.txt")]
     return write_shorts(read_wos(input_path), output_path, config, reference_date,
-                        inputs=[input_path, *config_inputs])
+                        inputs=[input_path])

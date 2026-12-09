@@ -10,7 +10,6 @@ from .config import journal_key
 from .wos import atomic_text, check_outputs, legacy_citation_score
 
 
-
 @dataclass
 class FilterOptions:
     journal_groups: tuple[str, ...] = ()
@@ -90,6 +89,7 @@ class FilterResult:
     options: FilterOptions | None = None
     jcr_year: int = 2025
     jcr_loaded: bool = False
+    config_paths: tuple = ()
 
 
 def check_journal(r, options, config, allowed_journals, denied_journals, uses_jcr, action, require, reject):
@@ -141,7 +141,7 @@ def check_keywords(r, options, include, exclude, ignores, action, reject, review
 def filter_wos(records, options, config, *, conflicts=()):
     options.validate()
     result = FilterResult(options=options, jcr_year=config.jcr_year,
-                          jcr_loaded=config.jcr_loaded)
+                          jcr_loaded=config.jcr_loaded, config_paths=config.source_paths)
     conflict_ids = {id(r) for r in conflicts}
     include = compile_words(options.include_words)
     exclude = compile_words(options.exclude_words)
@@ -192,7 +192,7 @@ def filter_wos(records, options, config, *, conflicts=()):
 
 def write_report(result, path, *, duplicates=(), notes=(), inputs=()):
     duplicates = list(duplicates)
-    check_outputs([path],[*inputs,*(r.source for r,*_ in result.decisions),
+    check_outputs([path],[*inputs,*result.config_paths,*(r.source for r,*_ in result.decisions),
                           *(r.source for r in duplicates)])
     counts = Counter(status for _,status,*_ in result.decisions)
     lines = ["WOS processing report",
@@ -203,10 +203,9 @@ def write_report(result, path, *, duplicates=(), notes=(), inputs=()):
              f"Excluded: {counts['excluded']}", f"Duplicates: {len(duplicates)}",
              *notes, ""]
     for r,status,reasons,group,metrics in result.decisions:
-        if status != "selected" or reasons:
-            lines.append(f"{status.upper()} | {r.source}:{r.line} | {r.text('UT')} | "
-                         f"{r.text('DI')} | {r.text('TI')} | group={group}; JCR={metrics} | "
-                         +"; ".join(reasons))
+        lines.append(f"{status.upper()} | {r.source}:{r.line} | {r.text('UT')} | "
+                     f"{r.text('DI')} | {r.text('TI')} | group={group}; JCR={metrics} | "
+                     +"; ".join(reasons))
     for r in duplicates:
         lines.append(f"DUPLICATE | {r.source}:{r.line} | {r.text('UT')} | {r.text('DI')} | {r.text('TI')}")
     atomic_text(path,"\n".join(lines)+"\n")

@@ -12,10 +12,13 @@ from .wos import check_outputs, atomic_text
 def expand_inputs(patterns):
     paths = []
     for pattern in patterns:
-        found = sorted(glob.glob(pattern))
+        found = [pattern] if Path(pattern).is_file() else sorted(glob.glob(pattern))
         if not found:
             raise ValueError(f"No input files match {pattern}")
-        paths.extend(Path(p).resolve() for p in found)
+        for p in found:
+            if not Path(p).is_file():
+                raise ValueError(f"Input is not a regular file: {p}")
+            paths.append(Path(p).resolve())
     return list(dict.fromkeys(paths))
 
 
@@ -58,7 +61,6 @@ def parser():
             s.add_argument("--keep-retracted",action="store_true")
             s.add_argument("--reference-date",type=date.fromisoformat,default=date.today())
     return p
-
 
 
 def resolve_output_path(command, inputs, output=None):

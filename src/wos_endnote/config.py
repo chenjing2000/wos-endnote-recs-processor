@@ -23,10 +23,13 @@ class Config:
     tags: tuple[str, ...]
     jcr_year: int = 2025
     jcr_loaded: bool = True
+    source_paths: tuple[Path, ...] = ()
 
 
 def load_config(folder, *, jcr_year=2025):
-    folder = Path(folder)
+    folder = Path(folder).resolve()
+    source_paths = tuple(folder / name for name in
+                         ("group_refs.txt", "properwords.txt", "JCRZKY.txt"))
     groups = {}
     known = {"journals.a", "journals.b", "journals.c", "words.ignore.a",
              "words.ignore.b", "words.ignore.c", "tags.ignore"}
@@ -66,13 +69,15 @@ def load_config(folder, *, jcr_year=2025):
                 metrics[key] = value
             except ValueError:
                 raise ValueError(f"{path}:{n}: invalid or conflicting JCR row") from None
+    if loaded and not metrics:
+        raise ValueError(f"{path}: no JCR data rows")
     proper = tuple(dict.fromkeys(w.strip() for w in
         (folder / "properwords.txt").read_text(encoding="utf-8-sig").splitlines() if w.strip()))
     tags = tuple(t.upper() for t in groups["tags.ignore"])
     if any(not re.fullmatch(r"[A-Z0-9]{2}", t) or t in {"FN","VR","PT","ER","EF"} for t in tags):
         raise ValueError("Invalid or structural tags.ignore entry")
     return Config(journals, {g:groups["words.ignore."+g] for g in "abc"},
-                  metrics, proper, tags, jcr_year, loaded)
+                  metrics, proper, tags, jcr_year, loaded, source_paths)
 
 
 def normalize_title(title, config):

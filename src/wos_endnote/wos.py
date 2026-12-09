@@ -27,7 +27,9 @@ class WosRecord:
                 or self.raw_lines[-1] != "ER"):
             raise ValueError("Record must start with PT and end with ER")
         for index, line in enumerate(self.raw_lines):
-            if line.startswith("   ") and tag:
+            if "\r" in line or "\n" in line or "\x00" in line:
+                raise ValueError(f"{self.source}:{self.line+index}: invalid embedded control character")
+            if line.startswith("   ") and tag and tag not in PROTECTED:
                 self.fields[tag].append(line[3:])
                 continue
             match = TAG.fullmatch(line)
@@ -93,9 +95,16 @@ def check_outputs(paths, inputs=()):
     outputs = []
     for p in paths:
         p = Path(p).resolve()
+        if p.exists() and not p.is_file():
+            raise ValueError(f"Output is not a regular file: {p}")
+        for ancestor in p.parents:
+            if ancestor.exists() and not ancestor.is_dir():
+                raise ValueError(f"Output parent is not a directory: {ancestor}")
         for q in sources + outputs:
             if p == q or (p.exists() and q.exists() and p.samefile(q)):
                 raise ValueError(f"Output collides with input or another output: {p}")
+            if p in q.parents or q in p.parents:
+                raise ValueError(f"Output path overlaps input or another output: {p}")
         outputs.append(p)
 
 
@@ -117,9 +126,14 @@ def atomic_text(path, content, encoding="utf-8"):
 def write_wos(records, path, *, inputs=()):
     records = list(records)
     check_outputs([path], [*inputs, *(r.source for r in records)])
-    body = "FN Clarivate Analytics Web of Science\r\nVR 1.0\r\n"
-    body += "".join("\r\n".join(r.raw_lines) + "\r\n\r\n" for r in records)
-    atomic_text(path, body + "EF\r\n", "utf-8-sig")
+    atomic_text(path, wos_text(records), "utf-8-sig")
+
+
+def wos_text(records):
+    """Serialize without altering any record field."""
+    return ("FN Clarivate Analytics Web of Science\r\nVR 1.0\r\n"
+            + "".join("\r\n".join(r.raw_lines) + "\r\n\r\n" for r in records)
+            + "EF\r\n")
 
 
 def normalize_doi(value):
@@ -203,7 +217,7 @@ def deduplicate(records):
 
 
 def remove_fields(records, tags):
-    tags = {t.upper() for t in tags}
+    tags = {t.upper() for t in ([tags] if isinstance(tags, str) else tags)}
     if tags & PROTECTED or any(not re.fullmatch(r"[A-Z0-9]{2}", t) for t in tags):
         raise ValueError("Cannot remove structural or invalid tags")
     result = []
