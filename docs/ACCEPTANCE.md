@@ -1,0 +1,75 @@
+# V2 Windows 本机验收（E8）
+
+本手册记录 V2 验收流程与已完成的 E8 实机结果。PR #2 的合并以这些验收结果为依据。不得用示例 JCR 冒充实际数据；不要上传真实题录、JCR 文件或 PDF 到 GitHub。
+
+## 1. 同步及自动化测试
+
+在 PowerShell 执行（确保本机工作区无未提交改动）：
+
+    Set-Location C:\pywork\wos_endnote_records_processor
+    git status --short
+    git fetch origin --prune
+    git switch main
+    git pull --ff-only
+    git log -1 --oneline
+    python -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -e .
+    records --help
+    python -m unittest discover -s tests -v
+
+如果已有虚拟环境，可跳过创建步骤。历史合并前验收使用 feature/endnote-records-v2；合并后日常验收使用 main。遇到未提交改动先处理，不强制覆盖。确认九个 records 子命令及测试无失败；Linux 不执行 Windows junction 专项，Windows 应执行。旧安装入口如有残留，卸载包后重新安装。
+
+## 2. 真实数据回归
+
+使用 tests/real_data_regression.py，输入路径替换为你本机真实文件。脚本只在系统临时目录生成测试输出，结束后删除临时输出；原始题录及配置 SHA-256 前后对比，原始文件不修改。必须使用真实 JCRZKY.txt。
+
+    python tests/real_data_regression.py --wos "E:\LOAD\savedrecs*.txt" --config data --reference-date 2026-12-09 --expect-wos-v1
+    python tests/real_data_regression.py --endnote "E:\LOAD\RL2026.txt" --config data --reference-date 2026-12-09
+
+--expect-wos-v1 仅用于完全相同的原始 4000 条数据和配置。期望 selected=3319、review=5、excluded=2、duplicates=674、shorts=13276 行。如果数据或配置已改变，去掉该开关，核对实际统计，而非修改代码来迎合历史数量。可重复 --endnote 检查第二份 18 条样本；旧标签不迁移，若无 %=，AAC 不能由旧字段推断。
+
+可选真实附件目录：
+
+    python tests/real_data_regression.py --endnote "E:\LOAD\RL2026.txt" --config data --pdf-dir "E:\Papers" --recursive
+
+脚本检验格式、原始字段往返、数量守恒、重复执行名称及指标的一致性、空输出、shorts 四行、已有附件保留；附件仅检查扫描到的文件大小/修改时间，不读取 PDF 正文，不替代 EndNote 实机打开检查。如果失败请保留终端报错及摘要，不提交私人数据。
+
+## 3. EndNote 导入和导出闭环
+
+按照 ENDNOTE-DEPLOYMENT.md 的菜单路径及构造样本建立两个空白临时库。将两个真实存在的 PDF 复制到独立测试目录，使用与构造样本 Title 完全匹配的文件名（可放不同子目录），不要改动原件。若 WOS 原始样本或构造样本中有合法 TC，以下用当前配置更新 IF/JQ，EndNote 用 %= 更新 AAC：
+
+    records enrich "E:\LOAD\wos-test.txt" --config data --reference-date 2026-12-09 -o "E:\LOAD\acceptance\wos\enriched.txt"
+    records enrich "E:\LOAD\endnote-test.txt" --config data --reference-date 2026-12-09 -o "E:\LOAD\acceptance\endnote\enriched.txt"
+    records attach "E:\LOAD\acceptance\endnote\enriched.txt" --pdf-dir "E:\TestPapers" --recursive -o "E:\LOAD\acceptance\endnote\attached.txt"
+
+两次 enrich 使用独立输出目录，避免题录与报告相互覆盖。attach 仅使用 EndNote enriched 文件；确保测试记录没有已有非空附件字段。具体期刊 IF/JQ 应等于实际配置；2020 年 TC=60、参考日期 2026-12-09 时 AAC=7.5，WOS 导入不写 AAC。未匹配期刊保留原值并报告。真实数据没有 %= 时不要求 AAC 非空。
+
+使用 ISI-CE-WoS-Literature-2025 导入 WOS；使用 EndNote-Import-Literature-2025 导入 EndNote 文件；检查作者、题名、期刊、年份、DOI、UT、IF、JCR、TC、AAC、Type of Article（%9）、关键词、Notes、两个附件均可打开。新电脑同时核对 Display Fields 实际 Custom 字段绑定；WOS 过滤器 Field Editing → Type of Work 的省略列表必须为空。分别使用 EndNote-Export-Literature-2025 导出 TXT，核对标签与续行；将导出文件交给 records info 检查。无需将实际 PDF 或文献库上传。
+
+## 4. shorts 展示软件验收
+
+    records shorten "E:\LOAD\RL2026.txt" --config data --reference-date 2026-12-09
+
+确认输出可由原 shorts 展示软件打开，题录显示及导航正常，缺失 CR 的第二行为空。有含 CR 的真实 WOS 样本时，另检查 DOI 提取、顺序和显示兼容性；本轮真实批次无 CR，该项由构造测试覆盖。
+
+## 5. 回报与合并条件
+
+返回本机 HEAD、测试结果、真实回归摘要、EndNote 双格式导入导出及双附件打开结果、shorts 展示结果。若存在失败先整改。E8 通过后才进行 PR #2 Squash Merge、main 同步及最终验收；当前手册不是已通过证明。
+
+## 6. E8 实际验收记录（2026-12-10/11）
+
+合并前本机代码基线 a4d47cb6e7d3699f7dac0be14fb91be76f9be082；实际目录 C:\pywork\wos_endnote_records_processor；Python 3.13.13，包 0.2.0。
+
+| 项目 | 结果 |
+|---|---|
+| E8.1 | 168 项中 166 通过、2 因 Windows 创建符号链接权限 WinError 1314 跳过，0 失败；junction 实际通过。两项跳过测试此前均在 CI 通过 |
+| E8.2 WOS | 4000 条 / 4 文件；3319 selected、5 review、2 excluded、674 duplicates、0 conflicts；原始 JCR 匹配/未匹配 1703/2297；shorts 13276 行、1950 缺失 JCR；与 V1 基准一致 |
+| E8.3 EndNote | 新版 RL2026.txt 1000 条（不同于早期 1087 条旧样本）；996 selected、4 review、0 excluded、0 duplicates、0 conflicts；JCR 498/502；AAC 1000/1000；selected shorts 3984 行 |
+| E8.4 PDF | C:\Downloads\files 递归：6 条匹配、994 未匹配、6 附件、0 扫描问题；原始题录/配置 SHA-256 与 PDF 大小/修改时间检查通过 |
+| E8.5 | 两格式 Python 生成、EndNote 导入导出；IF 6.2、JCR 1、TC 60、WOS AAC 空、EndNote AAC 7.5；两条 %9 Article；多行关键词、Notes 内容、两个附件路径保留；用户确认两个 PDF 均打开 |
+| E8.6 | 1000 条完整 EndNote shorts、4000 行、缺 CR 1000、缺 JCR 502；用户确认原展示软件正常读取、显示及浏览 |
+
+真实数据回归脚本全部断言通过，临时输出已清理。新电脑 Display Fields 绑定及 Type of Work 省略规则问题已通过 EndNote 配置修复，无业务代码修改。用户确认合并授权。剩余覆盖限制：两批真实数据均无关键词及 CR，相关逻辑由构造测试及单条 EndNote 关键词实机导入导出覆盖；真实 CR 展示仍未验证。复杂未标注公式及未登记全大写缩写可能需人工检查；shorts 作者原有尾点可能与分隔符叠加，不阻断发布。实际 .enf/.ens/XML 由用户本机保管。
+
+合并后的 main CI 与本机复验单独记录于 HANDOFF.md。

@@ -6,7 +6,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import re
 import os
 import tempfile
-import unicodedata
+from .deduplication import DedupResult, deduplicate, normalize_doi, title_key
 
 TAG = re.compile(r"^([A-Z0-9]{2})(?: (.*))?$")
 PROTECTED = {"FN", "VR", "PT", "ER", "EF"}
@@ -50,6 +50,81 @@ class WosRecord:
         value = self.text(tag)
         return int(value) if re.fullmatch(r"[0-9]+", value) else None
 
+    @property
+    def title(self):
+        return self.text("TI")
+
+    @property
+    def short_title(self):
+        return ""
+
+    @property
+    def authors(self):
+        return tuple(v for v in self.fields.get("AF", ()) if v.strip()) or tuple(v for v in self.fields.get("AU", ()) if v.strip())
+
+    @property
+    def journal(self):
+        return self.text("SO")
+
+    @property
+    def year(self):
+        return self.integer("PY")
+
+    @property
+    def doi(self):
+        return self.text("DI")
+
+    @property
+    def ut(self):
+        return self.text("UT")
+
+    @property
+    def abstract(self):
+        return self.text("AB")
+
+    @property
+    def keywords(self):
+        return tuple(v.strip() for tag in ("DE", "ID") for value in self.fields.get(tag, ()) for v in value.split(";") if v.strip())
+
+    @property
+    def citations(self):
+        return self.integer("TC")
+
+    @property
+    def document_types(self):
+        return tuple(v.strip() for v in self.text("DT").split(";") if v.strip())
+
+    @property
+    def volume(self):
+        return self.text("VL")
+
+    @property
+    def issue(self):
+        return self.text("IS")
+
+    @property
+    def pages(self):
+        return "-".join(dict.fromkeys(v for v in (self.text("BP"), self.text("EP")) if v))
+
+    @property
+    def article_number(self):
+        return self.text("AR")
+
+    @property
+    def attachments(self):
+        return ()
+
+    @property
+    def cited_references(self):
+        return tuple(v for v in self.fields.get("CR", ()) if v.strip())
+
+    def _dedup_quality(self):
+        return quality(self)
+
+    def _dedup_protected(self):
+        # Preserve the established V1 WOS quality/selection policy.
+        return {}
+
 
 def read_wos(paths):
     """Read one file or an iterable of files. Reject malformed framing."""
@@ -89,12 +164,35 @@ def read_wos(paths):
     return records
 
 
+# Configuration filenames are reserved, even for commands that do not load config.
+_RESERVED_OUTPUT_NAMES = {"group_refs.txt", "properwords.txt", "jcrzky.txt",
+                          "jcrzky.example.txt"}
+
+
+def _check_output_kind(path):
+    """Protect PDF and configuration destinations for every writing operation."""
+    raw = Path(path)
+    if raw.is_symlink():
+        raise ValueError(f"Output must not be a symbolic link: {raw}")
+    resolved = raw.resolve()
+    for p in (raw, resolved):
+        if p.suffix.casefold() == ".pdf" or p.name.casefold() in _RESERVED_OUTPUT_NAMES:
+            raise ValueError(f"Protected PDF or configuration output: {p}")
+    if resolved.is_file():
+        # Only inspect the existing destination's signature, not a PDF's body.
+        # A renamed PDF/hard-link can otherwise evade the extension check.
+        with resolved.open("rb") as stream:
+            if re.search(rb"(?:^|[\r\n])%PDF-[0-9]\.[0-9]", stream.read(1024)):
+                raise ValueError(f"Output contains a PDF signature: {resolved}")
+    return resolved
+
+
 def check_outputs(paths, inputs=()):
     """Reject output/input collisions, including symlinks and hard links."""
     sources = [Path(p).resolve() for p in inputs if p is not None]
     outputs = []
     for p in paths:
-        p = Path(p).resolve()
+        p = _check_output_kind(p)
         if p.exists() and not p.is_file():
             raise ValueError(f"Output is not a regular file: {p}")
         for ancestor in p.parents:
@@ -110,6 +208,7 @@ def check_outputs(paths, inputs=()):
 
 def atomic_text(path, content, encoding="utf-8"):
     path = Path(path)
+    check_outputs([path])
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = None
     try:
@@ -125,6 +224,8 @@ def atomic_text(path, content, encoding="utf-8"):
 
 def write_wos(records, path, *, inputs=()):
     records = list(records)
+    if not all(isinstance(r, WosRecord) for r in records):
+        raise ValueError("Expected WosRecord objects")
     check_outputs([path], [*inputs, *(r.source for r in records)])
     atomic_text(path, wos_text(records), "utf-8-sig")
 
@@ -134,15 +235,6 @@ def wos_text(records):
     return ("FN Clarivate Analytics Web of Science\r\nVR 1.0\r\n"
             + "".join("\r\n".join(r.raw_lines) + "\r\n\r\n" for r in records)
             + "EF\r\n")
-
-
-def normalize_doi(value):
-    return re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "",
-                  value.strip(), flags=re.I).strip().casefold()
-
-
-def title_key(value):
-    return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
 
 
 def quality(record):
@@ -155,65 +247,6 @@ def quality(record):
     return (bool(cr), nr is not None and len(cr) == nr, len(cr),
             bool(record.text("AB")), bool(record.text("DI")),
             len(record.fields.get("AF", [])), exported)
-
-
-@dataclass
-class DedupResult:
-    unique: list[WosRecord]
-    duplicates: list[WosRecord]
-    conflicts: list[WosRecord]
-    notes: list[str]
-
-
-def deduplicate(records):
-    """Group by connected DOI/UT identities, then conservatively resolve."""
-    records = list(records)
-    parent = list(range(len(records)))
-
-    def root(i):
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-
-    seen = {}
-    for i, record in enumerate(records):
-        for kind, value in (("UT", record.text("UT").casefold()),
-                            ("DOI", normalize_doi(record.text("DI")))):
-            if value:
-                key = (kind, value)
-                if key in seen:
-                    parent[root(i)] = root(seen[key])
-                else:
-                    seen[key] = i
-    groups = {}
-    for i in range(len(records)):
-        groups.setdefault(root(i), []).append(i)
-    retained, removed, conflicts, notes = [], [], [], []
-    for indices in groups.values():
-        if len(indices) == 1:
-            retained.extend(indices)
-            continue
-        dois = {normalize_doi(records[i].text("DI")) for i in indices} - {""}
-        uts = {records[i].text("UT").casefold() for i in indices} - {""}
-        titles = {title_key(records[i].text("TI")) for i in indices}
-        if (len(dois) > 1 or len(titles - {""}) > 1
-                or (len(uts) > 1 and "" in titles)):
-            retained.extend(indices)
-            conflicts.extend(indices)
-            notes.append("Identity conflict: " + ", ".join(
-                f"{records[i].source}:{records[i].line}" for i in indices))
-            continue
-        best = max(indices, key=lambda i: ("retracted publication" in {
-            t.strip().casefold() for t in records[i].text("DT").split(";")},
-            quality(records[i])))
-        retained.append(best)
-        removed.extend(i for i in indices if i != best)
-        if len(uts) > 1:
-            notes.append("Same DOI/title, different UT: " + ", ".join(sorted(uts)))
-    return DedupResult([records[i] for i in sorted(retained)],
-                       [records[i] for i in sorted(removed)],
-                       [records[i] for i in sorted(conflicts)], notes)
 
 
 def remove_fields(records, tags):

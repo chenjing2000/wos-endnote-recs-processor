@@ -1,4 +1,17 @@
-# V1 开发交接说明
+# 开发交接说明
+
+## 当前 V2 状态（2026-12-11）
+
+- 版本 0.2.0，唯一 CLI records；E0–E8 合并前验收全部通过，用户已明确授权 PR #2 Squash Merge。
+- E7 最终业务代码提交：`52a03a9c1facb838e00fe68e4f9a52f9c89b99e6`；用户本机验收基线 `a4d47cb6e7d3699f7dac0be14fb91be76f9be082`；本次仅更新文档，不改变业务代码。
+- [CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48331502575) Windows 两版本各 168/168，Linux 两版本各 167 通过、1 Windows junction 专项跳过；本机 166 通过、2 符号链接权限跳过、0 失败，junction 通过。
+- 实际本机目录：`C:\pywork\wos_endnote_records_processor`；Python 3.13.13。
+- 真实 4000 WOS + 新版 1000 EndNote、PDF 关联、EndNote 导入导出与双附件打开、shorts 展示软件全部通过。详见 [ACCEPTANCE.md](ACCEPTANCE.md) 第 6 节及 [ENDNOTE-DEPLOYMENT.md](ENDNOTE-DEPLOYMENT.md) v1.3。
+- 合并与 main 最终复验结果以本节后续记录为准。
+
+以下 V1 内容及各阶段记录为历史基线，最新状态以上方为准。
+
+# V1 历史交接说明
 
 ## 1. 当前正式状态
 
@@ -74,3 +87,66 @@ wos-recs shorten "$wosdir\output\selected.txt" --config "$config" --reference-da
 EndNote Tagged records 处理尚未开发。先研究旧 MATLAB 实现及用户实际 EndNote 2025 导出样本，再讨论读写、字段映射、JCR/IF 补充及筛选需求。保持 WOS 记录不增加 IF/JCR 字段；在 EndNote records 阶段重新引用本地 JCRZKY.txt。复用现有 config.py、历史引用指标算法及适用的基础功能。尚未决定的字段映射不得提前固化。shorts 读取/分析与引用网络不自动纳入下一阶段。
 
 开发遵循最小修改、清晰模块职责、不提前增加实体；采用独立开发分支及英文 commit message，CI 和用户实机验收后再合并。
+
+
+## 7. V2 设计交接（2026-12-09）
+
+V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-records-v2。最新约定见 DESIGN.md 的 V2 章节（替代第 6 节旧计划中不写 WOS 指标的限制），部署手册见 ENDNOTE-DEPLOYMENT.md，README 有明确标记的 V2 拟议命令速查。
+
+用户已配置三个自定义文件：ISI-CE-WoS-Literature-2025.enf、EndNote-Import-Literature-2025.enf、EndNote-Export-Literature-2025.ens；Reference Types Custom 3/4/5/8 已确认。实机截图证明 WOS IF/JQ/TC 导入且 AAC 空白；EndNote %3/%4/%#/%= 导入、再导出、两位作者、多行关键词、双附件导入及打开成功。再导出附件为一个 %> 后接 file:// 路径续行；Notes 换行被 EndNote 合并为空格。Python 写入新附件仍每条 %>。WOS 再导出原文及更大规模验收未提供；实际 .enf/.ens/XML 文件未取得，RefTypeTable.xml 备份尚待用户确认。旧指标不迁移。
+
+后续：E1 格式识别及读写；E2 统一接口/查重；E3 筛选/统计/字段精简；E4 标题期刊及指标更新；E5 附件；E6 shorts/records CLI；E7 审查与 CI；E8 本机验收及合并。尚未编写 V2 业务代码。保持旧 WOS 回归结果，更新 README 的实际参数与测试结果后才能发布。
+
+## 8. E1 自动格式识别及 EndNote 读写（已完成本阶段开发与自动化回归）
+
+- 业务提交：`5d8a76142f0e5e16bd409a53d48085367ff61a64`；[Draft PR #2](https://github.com/chenjing2000/wos-endnote-recs-processor/pull/2)，尚未合并。
+- 新增 endnote.py、records.py 及公共 API：EndNoteRecord、read_endnote、write_endnote、RecordFormat、detect_format、read_records。原 wos.py 未改变。
+- 识别按每条题录六项业务字段中至少四项有效，从第一条起至多十条；不使用结构标记计分；完整解析另行校验。DOI 识别要求规范化后符合 DOI 结构，年份要求有效四位正整数。混合格式拒绝。
+- EndNote 保留字段原始行及顺序、重复标签及续行、实际多附件形式；空白记录分隔统一，输出 UTF-8 BOM/CRLF。允许无指标或保留旧原生标签，但没有旧指标业务迁移。直接读取空输出集合可得到空列表，自动识别空文件报错。
+- 新增 14 项专项测试；[push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48320062930) Windows/Linux × Python 3.11/3.13 各 57/57 通过（含原 43 项，总计 228/228）。
+- 真实数据回归（Python 3.13.5 Linux，本地临时副本三份源码的 Git blob SHA 与业务提交一致）：RL2026.txt 1087 条、21524 条题录内部行；第二份 EndNote 样本 18 条、456 条题录内部行。两份均自动识别 EndNote，读取→写出→重读后逐条 raw_lines 与 fields 一致；原始输入字节未改变。真实样本及输出不提交仓库。此测试不意味着文件级字节完全一致（记录分隔、编码及换行规范化）。
+- 尚未执行 Windows 用户本机复验、4000 篇 WOS 真实数据回归或 Python 生成文件的 EndNote 实际导入；E2–E8 尚未完成。CLI 仍为 V1，records 入口在 E6 实现。
+
+下一阶段 E2：统一文献语义访问接口及公共查重算法，重点保护 EndNote 用户数据；维持 WOS 回归结果。不要合并 PR，待所有阶段及用户实机验收通过。
+
+## 9. E2 统一语义接口及查重
+
+新增 Record Protocol 和两种记录的语义属性；共用 DOI/UT 连通分组及冲突判定。保留 WOS 原有质量优先级、撤稿规则、顺序及 API。EndNote 使用受保护字段的精确值多重集合覆盖规则，不拼接数据；只有完整覆盖保护字段且不丢失撤稿状态的候选才能自动保留，否则整组复核。保护 Notes、Research Notes、附件、自定义字段及非明确书目字段（包括未知字段）；独立 Short Title 保护。新指标仅通过新版标签读取。业务提交 `7ce0bc20103c484c2d15ae45da7a1f71d69b384c`。新增 16 项构造测试；[push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48321844816) Windows/Linux × Python 3.11/3.13 四个测试步骤均 73/73（合计 292/292，已核对四份日志）。E2 未重跑真实数据；真实 WOS 回归及 Windows 本机验收仍待进行。保护字段按原始解析值比较，多行与重复标签表示相同附件时可能保守地报告冲突，不会自动丢弃。E3–E8 尚未实施。
+
+下一阶段 E3：通用筛选、统计及字段精简。保持原有筛选规则、报告、输入保护和 V1 回归；增加 EndNote 的对应能力及等价样本测试。
+
+## 10. E3 通用筛选、统计及字段精简
+
+新增 filter_records（旧 filter_wos 同一实现）、record_stats、write_records 及通用 remove_fields。筛选用统一语义属性，原 WOS 默认值与报告判定保持；关键词字段支持 title/abstract/keywords 及原生别名，WOS DE/ID 保持独立，EndNote 合并 %K，不推断来源。EndNote 字段精简保留标签大小写，删除完整字段及续行，禁止删除 %0；group_refs.txt 可选 tags.ignore.endnote，未设置则为空，原 tags.ignore 仍仅用于 WOS。统一写出按记录类型分派，空集合须由调用方提供已知源格式（仅用于输出，无手动输入覆盖）。业务提交 `64bf6a2e734118fae5a6673011341abba2bad09e`。新增 17 项专项测试；[push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48323053429) Windows/Linux × Python 3.11/3.13 各 90/90 通过（累计 360/360，已核对四份日志）。E3 尚未重跑真实文献样本；4000 篇 WOS 回归与用户 Windows 实机验收仍待落实。CLI 暂未切换，E4–E8 尚待开发。
+
+下一阶段 E4：两种格式的论文标题、期刊名称标准化及指标补充，按新版字段约定和 Short Title 规则实施，复用已有配置与引用算法。
+
+## 11. E4 名称标准化及指标更新
+
+新增 formatting.py：format_records、enrich_records、write_enrichment_report；公共 replace_fields 仅更新指定字段，保护结构和其他原始行。两格式共享标题/期刊算法；修正全大写标题，保护已知术语、常见公式及混合大小写。独立 Short Title 保留；EndNote 多个同名标题/短标题/期刊字段保守地不改该字段。WOS IF/JQ；EndNote Journal Article %3/%4/%#，不覆盖其他文献类型的 Custom 字段；AAC 单独计算，缺失引用次数或年份保留原值。未匹配保留旧指标并报告，不迁移旧标签。API 使用调用方最新加载的配置，CLI E6 每次重新读取。业务提交 `b02bbc30ca83e1e2a36634a7ec8f46315e6eded9`，修正提交 `1d70b0e90385b431497f52b32cef8a399d8b2fe5`。首轮 CI 发现含小写 LaTeX 公式的全大写标题误判，已修复：仅普通文字参与整体大小写判定。新增 21 项测试；[修正后 push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48324109179) Windows/Linux × Python 3.11/3.13 各 111/111（累计 444/444，已核对四份日志）。E4 未重跑真实数据，实际术语与数学表达式仍需样本复核；全大写标题中的未登记纯字母缩写不能可靠恢复；重复 EndNote 标量名称字段保守地跳过。E5–E8 尚未完成。
+
+下一阶段 E5：PDF 附件递归搜索与关联，默认非递归，显式 --recursive，单次构建内存索引，规范化标题精确匹配，全部匹配路径写成独立 %>，已有附件跳过，禁止修改 PDF 文件。复用 replace_fields，覆盖身份歧义、目录循环、路径保护与重复执行测试。
+
+## 12. E5 PDF 附件关联
+
+新增 attachments.py，EndNote attach_records/build_pdf_index/write_attachment_outputs。默认非递归；显式 recursive；目录遍历一次构建内存索引，仅规范化精确匹配；全部匹配路径独立 %>；已有非空附件原样跳过；同键多条记录需共同 DOI 或 UT 且无身份/标题冲突，否则保留并报告。目录链接/联接点跳过，扫描错误报告；输出与报告共同预检，保护原始输入及已扫描 PDF。业务提交 `7f9347eff1d529a1bf847dc8b3ebe135ed3b5645`；测试路径修正 `602e3dd1b3dd331279237d293c8595d85e62ae69`。首轮 Windows 测试中临时目录的 8.3 短路径与实际输出的规范绝对路径表示不一致，修正测试基准（业务代码不变）。新增 21 项专项测试；[修正后 push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48327208600) Windows/Linux × Python 3.11/3.13 各 132/132（累计 528/528，四份日志均 OK，无跳过）。E5 未使用用户真实 PDF 目录或执行 Python 输出的 EndNote 实机导入；链接测试覆盖目录及文件符号链接，尚无实际 Windows junction 专项测试。保留 E3 tags.ignore 与可选 tags.ignore.endnote 两套原生标签配置，不实施此前撤销的混合标签方案。CLI 仍待 E6。
+
+下一阶段 E6：统一 shorts 与 CLI。实现九个 records 子命令，移除 wos-recs 入口，保留 WOS/EndNote 输出格式及全部已确认参数；更新 README 为实际可运行的命令手册，进行 CLI 端到端回归。随后 E7 全面审查及 E8 Windows 本机验收，暂不合并 PR。
+
+## 13. E6 统一 shorts 及 records CLI
+
+实现九个 records 子命令及自动格式分派，0.2.0 包版本，移除旧 wos-recs 安装入口，保留 Python API。shorts 使用语义属性，EndNote 第二行空白，实时查询 JCR 与原始引用数据。保留两套原生 tags.ignore 配置，空输出仍用已识别源格式。enrich 和 attach 输出同目录报告。README 改为正式的九命令用法及参数手册。业务提交 `a9d7e2ef16d1c9152e29f3a4b750991bf5cc7777`。新增 15 项 CLI/shorts 测试；[push CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48328876153) Windows/Linux × Python 3.11/3.13 各 147/147，累计 588/588，四份日志均 OK，无跳过，已实测安装入口 records。E6 尚未重跑真实 4000 篇 WOS 与 1105 篇 EndNote 数据；用户实际 PDF 目录、Python 输出导入 EndNote、shorts 展示软件仍待验收。E7 综合审查及 E8 本机验收尚未完成，不合并 PR。
+
+下一阶段 E7：全面检查两格式识别/解析、查重身份冲突与用户数据保护、字段及指标、标题公式、PDF 路径保护、CLI 多输出预检及 README 一致性；重点核查所有输出命令对 PDF/配置文件的保护、真实样本回归（可获得时）、实际 Windows junction 保护。修复并新增回归测试，完成 CI 后提供 Windows 本机验收步骤。
+
+## 14. E7 综合审查（第一批）
+
+安全整改：所有输出入口拒绝 PDF 扩展名、已有 PDF 签名、配置保留名、最终输出符号链接；原生 WOS writer 类型校验；重复 DOI/UT 单独处理，冲突整组保留；占位符或无效 DOI 不自动查重；不同 Reference Type 不自动删除，非 Journal Article 不解读 %=；重复 WOS 名称字段保留；附件关联阻止重复身份或标题歧义。新增 14 项专项测试（Windows junction 专项仅 Windows 执行）；CI 待核实。真实数据及最终验收仍待落实。
+
+## 15. E7 综合审查（第二批）
+
+修正全大写标题夹混合大小写术语、紧凑公式和 HTML 上下标，增加 IFAC/AI 期刊缩写；拒绝 EndNote 内嵌不完整 WOS 文件头、JCR 非普通文件路径；PDF 文件签名误判边界收紧。新增 7 项专项/验收脚本测试。新增 tests/real_data_regression.py 与 docs/ACCEPTANCE.md，用户本机执行真实 WOS、EndNote、PDF 及展示软件验收。已独立核对当前会话真实样本原始内容：RL2026.txt 1087 条、第二份 18 条，全部 Journal Article，均无新版 %=，无重复 %T/%R/%M；不迁移旧指标。当前容器无法连接 GitHub 拉取完整源码，未以 E7 程序重新执行真实样本回归；4000 条 WOS 和实际 JCR 文件未取得。[最终 CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48331502575) 已通过：Windows 两个版本各 168/168；Linux 两个版本各 167 通过、1 跳过（Windows junction 专项），共 670 通过、2 跳过、0 失败。E7 代码整改及 CI 完成；真实数据回归转入 E8，E8 未执行，不合并 PR。
+
+## 16. E8 合并前验收完成
+
+详见 [ACCEPTANCE.md](ACCEPTANCE.md) 第 6 节。用户确认双附件打开及 shorts 展示软件正常，并明确授权更新文档和 Squash Merge。真实文献和 JCR 不提交；本次部署手册升级 v1.3，记录新电脑 Display Fields 与 Field Editing 修复。没有业务代码变化。合并后须确认文件树及 main CI，并在本机同步、重新安装及运行测试。
