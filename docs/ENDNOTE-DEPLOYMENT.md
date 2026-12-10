@@ -1,6 +1,6 @@
-# EndNote 2025 文献导入、导出与多电脑部署手册 v1.2
+# EndNote 2025 文献导入、导出与多电脑部署手册 v1.3
 
-2026-12-09；Windows；面向 Journal Article。替代 v1.1 的指标映射。配置由用户在本机完成，验收状态见末节。V2 Python 功能已接入 CLI，尚待综合及本机验收。
+2026-12-11；Windows；面向 Journal Article。沿用 v1.2 指标映射，补充 E8 实机发现的 Field Editing 和 Display Fields 配置问题。V2 已完成用户本机导入导出验收。
 
 ## 1. 字段约定
 
@@ -115,6 +115,8 @@ Tools
 
 同一 Templates 页面，将 CL、CT、CY、EI、FU、FX、NR、OI、RI、SI、U1、U2、U3、C1、EM、RP 设为 {IGNORE}；CR 保持 {IGNORE}。DE/ID → Keywords、SN → ISSN、LA → Language、DT → Type of Article、TI → Title、SO → Journal、DI → DOI、UT → Accession Number、AB → Abstract、AR → Article Number、UR → URL 保持正确。AF 缺失的历史记录可能没有作者，需人工核查。Author Parsing、Continuation Lines、Record Layout 等其他设置保持原状，异常时专项检查。
 
+**必须检查 Field Editing → Type of Work：** 清空 Enter text to be omitted 下方省略规则列表，特别是 Journal Article、Journal Paper、Journal、Article 四项。通过 Insert Field 保持 DT → Type of Article 的真实字段映射。建议 Change UPPERCASE text to 设为 Do NOT Lowercase，以保留原始 DT 大小写。保留 Templates 顶部 DT `Paper`、PT `J`/`L`/`T` 识别规则，不删除或重复添加。2026-12-10/11 实机发现原省略规则会删除 DT Article，导致再导出无 %9；清空四项并恢复 DT Paper 后重新导入导出，%9 Article 正常。修改过滤器不会修复已导入题录，须重新导入测试文件。
+
 ```plaintext
 Filter Editor
   → File
@@ -218,7 +220,7 @@ Edit
     → Display Fields
 ```
 
-保留用户当前布局：File Attachments（图标）、Author、Year、Title、Custom 3（IF）、Custom 4（JCR）、Custom 8（TC）、Custom 5（AAC）、Journal/Secondary Title。其他列按需设置。显示列不会随 .enf 或 .ens 自动迁移。
+保留用户当前布局：File Attachments（图标）、Author、Year、Title、Custom 3（IF）、Custom 4（JCR）、Custom 8（TC）、Custom 5（AAC）、Journal/Secondary Title。其他列按需设置。显示列不会随 .enf 或 .ens 自动迁移。务必检查实际 Field 绑定，不只检查 Heading：Custom 3 → IF，Custom 4 → JCR，Custom 5 → AAC，Custom 8 → TC。若列表显示空白，先在题录详细窗口检查字段是否有值，再检查显示列绑定。2026-12-10 新电脑实机通过调整 Display Fields 恢复指标显示，无须修改 Python 或指标映射。
 
 ## 8. 实机回归
 
@@ -318,16 +320,18 @@ file://C:\Papers\paper2.pdf
 
 Python 读取支持这两种附件表现；新增仍写多行 %> + 绝对路径。Notes 的两行在本次 EndNote 再导出被合并为空格，文本保留；%K 续行仍保留。EndNote 往返不保证字节一致。
 
-2026-12-09 用户实机：Reference Types、三个文件命名、两种导入的指标显示、EndNote Import 四项映射、EndNote Export 四项指标及多行关键词、双附件导入并打开均通过。WOS 单条导入截图通过；WOS 再导出原文、原始无指标样本、较大样本及排序仍需单独核验。未取得实际配置文件及导出 TXT 字节，以上证据来自界面截图和用户操作反馈。
+2026-12-09 用户实机：Reference Types、三个文件命名、两种导入的指标显示、EndNote Import 四项映射、EndNote Export 四项指标及多行关键词、双附件导入并打开均通过。WOS 单条导入截图通过；WOS 再导出原文、原始无指标样本、较大样本及排序仍需单独核验。该轮未取得实际配置文件及导出 TXT 字节，以上证据来自界面截图和用户操作反馈。
+
+2026-12-10/11 E8：使用 Python records enrich 生成 WOS 和 EndNote 题录，实际 Automatica 指标为 IF 6.2 / JCR 1，TC 60；WOS AAC 空、EndNote AAC 7.5。records attach 生成两个独立 %> 路径，导入后用户确认两个 PDF 均正常打开。新电脑修正 Display Fields，清空 Type of Work 四项省略规则并恢复 DT Paper 后，两种题录再导出均含 %9 Article，作者、DOI、UT、关键词、摘要、四项指标及 Notes 内容符合预期；两个附件以单 %> 加 file:// 续行导出。records info 成功读取两条记录（无 DOI/UT/引用次数/关键词缺失，1 条含附件）；最终修正 DT 后导出文本也经人工核对。原始配置文件仍由用户保管，未提交真实文献、PDF 或 JCR 数据。
 
 ## 9. 多电脑部署
 
 归档两个 .enf、一个 .ens、RefTypeTable.xml、新旧备份及构造测试样本。真实 JCRZKY.txt、文献库和 PDF 本地保管，不提交 GitHub。
 
-目标机：先按第 2 节备份；按第 3 节手动设置字段，或确认可以覆盖全部类型定义后在 Edit → Preferences → Reference Types → Import... 导入 XML；按第 2 节确认目录，复制两个 .enf 至 Filters、.ens 至 Styles（必要时重启）；按第 7 节设置列；执行第 8 节测试。
+目标机：先按第 2 节备份；按第 3 节手动设置字段，或确认可以覆盖全部类型定义后在 Edit → Preferences → Reference Types → Import... 导入 XML；按第 2 节确认目录，复制两个 .enf 至 Filters、.ens 至 Styles（必要时重启）；按第 4 节核对 Field Editing → Type of Work 省略列表为空、DT Paper 与 PT J/L/T 规则保留；按第 7 节逐项核对显示列实际绑定（不是仅标题）；执行第 8 节重新导入、导出及附件打开测试。仅复制 .enf/.ens 不会自动迁移 Reference Types 或 Display Fields，须在目标电脑确认。
 
 ## 10. 日常使用
 
-保留原始 WOS，Python V2 enrich 输出扩展 IF/JQ 副本（不写 AAC）；用 ISI-CE 导入。EndNote 导出用定制样式，Python 可独立处理 Tagged 文件并补充 IF/JCR/AAC、附件，再用定制 EndNote Import 导入。V2 开发分支已提供 records enrich，具体命令见 README；尚待最终验收。JCR 指标来自本地三列 Tab 分隔 JCRZKY.txt，不是中科院分区；查询失败保留已有指标并报告未刷新。TC 等只用于辅助文献筛选。
+保留原始 WOS，Python V2 enrich 输出扩展 IF/JQ 副本（不写 AAC）；用 ISI-CE 导入。EndNote 导出用定制样式，Python 可独立处理 Tagged 文件并补充 IF/JCR/AAC、附件，再用定制 EndNote Import 导入。V2 提供 records enrich，具体命令见 README；已通过上述用户本机验收。JCR 指标来自本地三列 Tab 分隔 JCRZKY.txt，不是中科院分区；查询失败保留已有指标并报告未刷新。TC 等只用于辅助文献筛选。
 
 参考：EndNote 2025 官方文档（https://docs.endnote.com/）；本手册以用户实际 Windows 界面及验收结果为主要依据。

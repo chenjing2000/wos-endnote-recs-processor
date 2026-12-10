@@ -1,4 +1,4 @@
-# V1 设计基线
+# V1 历史设计基线（V2 现行设计见下方）
 
 V1（0.1.0）已通过 PR #1 Squash Merge 合入 main。正式业务代码基线为 `c452d89e81818446214e51078b2df1454be1b3a8`。本文件说明稳定设计，验收记录见 [HANDOFF.md](HANDOFF.md)。
 
@@ -78,7 +78,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 
 ### E6 实现细则
 
-统一 records CLI，包版本 0.2.0，保留已有 Python API；自动识别后按源格式写出包括空结果。shorten 仅一个输入，EndNote 无 CR 第二行留空。format 默认标题/期刊均处理，可独立选择；enrich/attach 报告位于输出同目录。README 为命令参数和例子的正式说明。E7/E8 仍待完成。
+统一 records CLI，包版本 0.2.0，保留已有 Python API；自动识别后按源格式写出包括空结果。shorten 仅一个输入，EndNote 无 CR 第二行留空。format 默认标题/期刊均处理，可独立选择；enrich/attach 报告位于输出同目录。README 为命令参数和例子的正式说明。E7/E8 验收已完成，见 ACCEPTANCE.md。
 
 ### E7 安全整改（第一批）
 
@@ -87,3 +87,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 ### E7 边界整改（第二批）
 
 标题保留常见紧凑变量表达式、HTML 上下标以及原混合大小写术语；补充 IFAC/AI 期刊缩写。此规则不解析任意数学式，未标注复杂公式仍需人工检查。EndNote 内嵌完整 WOS 头即报错，即使后续记录不完整。JCR 路径存在但非普通文件报错。PDF 目标签名只匹配行首版本头，普通报告中的字符串不误判。新增可选本地真实数据回归脚本及 Windows 验收手册，真实数据不提交。历史配置 tags.ignore 与 tags.ignore.endnote 不变。
+
+### E8 验收结论
+
+V2 的现行设计已通过本机自动化测试、4000 条 WOS、1000 条新版 EndNote、PDF 关联、EndNote 导入导出及 shorts 展示软件实机验收。EndNote 的 Display Fields 与 Type of Work 省略规则须按部署手册设置；保留 DT 原始字段，不为过滤器添加新标签。真实数据与构造测试覆盖范围见 ACCEPTANCE.md。此阶段无业务代码变更。

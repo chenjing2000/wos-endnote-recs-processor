@@ -1,6 +1,6 @@
 # WOS EndNote Records Processor
 
-V2（0.2.0）开发分支：feature/endnote-records-v2。支持 Web of Science plain-text records 与 EndNote Tagged records，自动识别输入格式，保持原格式输出。当前功能已接入 CLI，尚待综合审查及 Windows 本机验收；main 仍为 V1。Python 3.11+，运行时仅依赖标准库。
+V2（0.2.0）。支持 Web of Science plain-text records 与 EndNote Tagged records，自动识别输入格式，保持原格式输出。九个 records 命令已完成综合审查、Windows 本机及真实数据验收。Python 3.11+，运行时仅依赖标准库。
 
 ## 安装 / 更新（Windows PowerShell）
 
@@ -139,4 +139,4 @@ WOS 写 IF/JQ，不写 AAC；EndNote Journal Article 写 %3/%4/%#，保留 %= �
 
     python -m unittest discover -s tests -v
 
-公共 API 包含 read_records、write_records、record_stats、deduplicate、filter_records、remove_fields、format_records、enrich_records、shorten_records、attach_records；原 WOS Python API 保留。API 写空集合须提供已识别的源格式，并传入全部输入路径；附件使用 write_attachment_outputs 联合预检。示例见 examples/process_wos.py，设计见 [DESIGN.md](docs/DESIGN.md)，CI 及真实数据验收进展见 [HANDOFF.md](docs/HANDOFF.md)，本机验收及真实数据回归命令见 [ACCEPTANCE.md](docs/ACCEPTANCE.md)。本分支尚未合并，最终实际数据及 EndNote 验收尚待完成。
+公共 API 包含 read_records、write_records、record_stats、deduplicate、filter_records、remove_fields、format_records、enrich_records、shorten_records、attach_records；原 WOS Python API 保留。API 写空集合须提供已识别的源格式，并传入全部输入路径；附件使用 write_attachment_outputs 联合预检。示例见 examples/process_wos.py，设计见 [DESIGN.md](docs/DESIGN.md)，CI 及真实数据验收进展见 [HANDOFF.md](docs/HANDOFF.md)，本机验收及真实数据回归命令见 [ACCEPTANCE.md](docs/ACCEPTANCE.md)。V2 已通过 4000 篇 WOS、1000 篇 EndNote、真实 PDF 关联、EndNote 导入导出及 shorts 展示软件验收；详细结果与剩余覆盖限制见验收手册。
