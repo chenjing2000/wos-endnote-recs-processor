@@ -2,12 +2,13 @@
 
 ## 当前 V2 状态（2026-12-11）
 
-- 版本 0.2.0，唯一 CLI records；E0–E8 合并前验收全部通过，用户已明确授权 PR #2 Squash Merge。
+- 版本 0.2.0，唯一 CLI records；E0–E8 合并前验收全部通过，PR #2 已 Squash Merge 至 main。
 - E7 最终业务代码提交：`52a03a9c1facb838e00fe68e4f9a52f9c89b99e6`；用户本机验收基线 `a4d47cb6e7d3699f7dac0be14fb91be76f9be082`；本次仅更新文档，不改变业务代码。
 - [CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48331502575) Windows 两版本各 168/168，Linux 两版本各 167 通过、1 Windows junction 专项跳过；本机 166 通过、2 符号链接权限跳过、0 失败，junction 通过。
 - 实际本机目录：`C:\pywork\wos_endnote_records_processor`；Python 3.13.13。
 - 真实 4000 WOS + 新版 1000 EndNote、PDF 关联、EndNote 导入导出与双附件打开、shorts 展示软件全部通过。详见 [ACCEPTANCE.md](ACCEPTANCE.md) 第 6 节及 [ENDNOTE-DEPLOYMENT.md](ENDNOTE-DEPLOYMENT.md) v1.3。
-- 合并与 main 最终复验结果以本节后续记录为准。
+- 合并提交 `ebf375301559d4584e6b54127bcd0579e2799665`；合并前验收文档提交 `5e6c50e117471b9b2154f2765fb0611370685dab`，完整文件树均为 `ef7ea7f5652cf29801c8fed833ea3b4b0214e1c1`。
+- [合并前 CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588430192) 与 [合并后 main CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588617520) 均通过：Windows 各 168、Linux 各 167 通过及 1 平台限定跳过，无失败。合并后本机同步与复验尚待用户执行；暂保留开发分支，避免未经本机确认删除。
 
 以下 V1 内容及各阶段记录为历史基线，最新状态以上方为准。
 
@@ -150,3 +151,7 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 ## 16. E8 合并前验收完成
 
 详见 [ACCEPTANCE.md](ACCEPTANCE.md) 第 6 节。用户确认双附件打开及 shorts 展示软件正常，并明确授权更新文档和 Squash Merge。真实文献和 JCR 不提交；本次部署手册升级 v1.3，记录新电脑 Display Fields 与 Field Editing 修复。没有业务代码变化。合并后须确认文件树及 main CI，并在本机同步、重新安装及运行测试。
+
+## 17. PR #2 合并及 main CI
+
+PR #2 已 Squash Merge，合并提交 `ebf375301559d4584e6b54127bcd0579e2799665`，唯一父提交 `dc9e09c076ff18bbea35ff953e0a47c9c25842ab`。完整合并树与合并前 `5e6c50e117471b9b2154f2765fb0611370685dab` 相同；main push CI 48588617520 四个 job 均 success，四份日志 Windows 各 168/168、Linux 各 167 通过 / 1 跳过，合计 670 通过、2 跳过、0 失败。本次仅记录合并证据，不改变任何业务代码。本机 main 复验待完成。
