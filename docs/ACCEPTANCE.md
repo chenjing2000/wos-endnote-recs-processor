@@ -55,7 +55,7 @@
 
 ## 5. 回报与合并条件
 
-返回本机 HEAD、测试结果、真实回归摘要、EndNote 双格式导入导出及双附件打开结果、shorts 展示结果。若存在失败先整改。E8 通过后才进行 PR #2 Squash Merge、main 同步及最终验收；当前手册不是已通过证明。
+返回本机 HEAD、测试结果、真实回归摘要、EndNote 双格式导入导出及双附件打开结果、shorts 展示结果。若存在失败先整改。E8 通过后才进行 PR #2 Squash Merge、main 同步及最终验收；本轮实际结果见第 6、7 节。
 
 ## 6. E8 实际验收记录（2026-12-10/11）
 
@@ -73,3 +73,7 @@
 真实数据回归脚本全部断言通过，临时输出已清理。新电脑 Display Fields 绑定及 Type of Work 省略规则问题已通过 EndNote 配置修复，无业务代码修改。用户确认合并授权。剩余覆盖限制：两批真实数据均无关键词及 CR，相关逻辑由构造测试及单条 EndNote 关键词实机导入导出覆盖；真实 CR 展示仍未验证。复杂未标注公式及未登记全大写缩写可能需人工检查；shorts 作者原有尾点可能与分隔符叠加，不阻断发布。实际 .enf/.ens/XML 由用户本机保管。
 
 合并后的 main CI 与本机复验单独记录于 HANDOFF.md。
+
+## 7. 合并后最终复验及结项
+
+PR #2 已 Squash Merge（`ebf375301559d4584e6b54127bcd0579e2799665`）。合并前后完整文件树一致；[main CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588617520) 及 [后续文档提交 CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588834267) 四种环境均通过。用户在 main `69306dca45ecc57901e98e6d2129810ea373e31c` 完成最终复验：源码、测试和受 Git 管理的配置树匹配，版本 0.2.0，九个命令正常，166 项通过、2 项因 WinError 1314 跳过、0 失败，1.886 秒；真实 JCR 文件存在、工作区干净，显示 V2 FINAL ACCEPTANCE PASSED。已核实远端开发分支删除，仅保留 main；本机分支清理和最新文档同步尚未另行核验。V2 正式结项，后续文档提交不改变业务代码。

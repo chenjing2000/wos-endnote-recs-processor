@@ -8,7 +8,7 @@
 - 实际本机目录：`C:\pywork\wos_endnote_records_processor`；Python 3.13.13。
 - 真实 4000 WOS + 新版 1000 EndNote、PDF 关联、EndNote 导入导出与双附件打开、shorts 展示软件全部通过。详见 [ACCEPTANCE.md](ACCEPTANCE.md) 第 6 节及 [ENDNOTE-DEPLOYMENT.md](ENDNOTE-DEPLOYMENT.md) v1.3。
 - 合并提交 `ebf375301559d4584e6b54127bcd0579e2799665`；合并前验收文档提交 `5e6c50e117471b9b2154f2765fb0611370685dab`，完整文件树均为 `ef7ea7f5652cf29801c8fed833ea3b4b0214e1c1`。
-- [合并前 CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588430192) 与 [合并后 main CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588617520) 均通过：Windows 各 168、Linux 各 167 通过及 1 平台限定跳过，无失败。合并后本机同步及复验已通过（166 通过、2 符号链接权限跳过、0 失败，1.886 s）；源码、测试、受 Git 管理的配置文件树一致，JCRZKY.txt 存在，工作区干净。V2 正式验收结束。用户已授权清理已合并的开发分支；删除操作由本机 Git 执行，远端仅保留 main 为目标，待清理确认。
+- [合并前 CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588430192) 与 [合并后 main CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588617520) 均通过：Windows 各 168、Linux 各 167 通过及 1 平台限定跳过，无失败。合并后本机同步及复验已通过（166 通过、2 符号链接权限跳过、0 失败，1.886 s）；源码、测试、受 Git 管理的配置文件树一致，JCRZKY.txt 存在，工作区干净。V2 正式验收结束。已核实 GitHub 远端仅保留 main，feature/endnote-records-v2 已删除。本地分支删除及最新文档同步尚无新终端日志，不作已完成断言。后续开发从最新 main 开始，先讨论再建立新开发分支。
 
 以下 V1 内容及各阶段记录为历史基线，最新状态以上方为准。
 
@@ -158,4 +158,8 @@ PR #2 已 Squash Merge，合并提交 `ebf375301559d4584e6b54127bcd0579e2799665`
 
 ## 18. V2 最终本机验收
 
-用户提供合并后终端日志：main 与 origin/main 同步于 `69306dca45ecc57901e98e6d2129810ea373e31c`，source/tests/data Git 树核验通过，安装 0.2.0、九个 CLI 命令正常，168 项测试中 166 通过、2 项 WinError 1314 权限跳过、0 失败，耗时 1.886 s，Windows junction 通过；真实 JCR 文件存在，工作区干净，终端显示 V2 FINAL ACCEPTANCE PASSED。V2 开发及验收正式结束。远端 feature/endnote-records-v2 位于已合并的 `5e6c50e117471b9b2154f2765fb0611370685dab`；本机该分支位于 `a4d47cb6e7d3699f7dac0be14fb91be76f9be082`，没有超出已验收开发历史的新提交。用户要求清理该分支。当前连接工具不支持删除分支，由用户执行本机及远端清理命令，尚未核实删除结果。本次仅更新文档。
+用户提供合并后终端日志：main 与 origin/main 同步于 `69306dca45ecc57901e98e6d2129810ea373e31c`，source/tests/data Git 树核验通过，安装 0.2.0、九个 CLI 命令正常，168 项测试中 166 通过、2 项 WinError 1314 权限跳过、0 失败，耗时 1.886 s，Windows junction 通过；真实 JCR 文件存在，工作区干净，终端显示 V2 FINAL ACCEPTANCE PASSED。V2 开发及验收正式结束。远端 feature/endnote-records-v2 位于已合并的 `5e6c50e117471b9b2154f2765fb0611370685dab`；本机该分支位于 `a4d47cb6e7d3699f7dac0be14fb91be76f9be082`，没有超出已验收开发历史的新提交。用户要求清理该分支。后续远端查询确认该开发分支已删除，GitHub 仅保留 main。本机清理结果尚无新日志。本次仅更新文档。
+
+## 19. V2 结项及后续开发基线
+
+远端分支清理经 GitHub 查询确认，仅 main 存在；PR #2 保持已合并状态。V2 0.2.0 正式结项，无待完成的业务开发或阻断性缺陷。后续从最新 origin/main 开始，先阅读本文件、README.md、DESIGN.md 及相关验收记录，按新需求讨论后再开发。若本机仍残留 feature/endnote-records-v2（已核验的旧提交），可删除该分支并 fetch --prune；本机最新文档同步及分支清理未独立核验。源码树 `bee51cface114d324ae7dd4e512a189ff0fcaa27`、测试树 `be820f29470b0ec4b9939e7114e32a34a64f8e22`、受 Git 管理的配置树 `3ad6dce387af60036c345094df47dd1cecc9d55a` 保持不变。真实 JCR、文献和 PDF 继续由用户本地管理。已知非阻断限制见 ACCEPTANCE.md。无需重新执行 E0–E8。
