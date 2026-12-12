@@ -36,7 +36,7 @@ V1 已冻结。EndNote records 开发应独立讨论格式、映射、读写与�
 
 ---
 
-# V2 设计（功能实现，待综合验收）
+# V2 现行设计（已验收）
 
 本节是 0.2.0 的开发目标，覆盖上方 V1 中关于不写 WOS 指标、不处理 EndNote 和旧 CLI 的限制；上方仍是已发布代码基线，不代表 V2 已实现。开发分支 feature/endnote-records-v2。
 
@@ -91,3 +91,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 ### E8 验收结论
 
 V2 的现行设计已通过本机自动化测试、4000 条 WOS、1000 条新版 EndNote、PDF 关联、EndNote 导入导出及 shorts 展示软件实机验收。EndNote 的 Display Fields 与 Type of Work 省略规则须按部署手册设置；保留 DT 原始字段，不为过滤器添加新标签。真实数据与构造测试覆盖范围见 ACCEPTANCE.md。此阶段无业务代码变更。
+
+### 项目与安装身份（2026-12-12）
+
+仓库名称 literature-records-manager，安装包名称 literature-records，版本 0.2.0。虚拟环境默认目录 .venv，激活提示 literature-records。Python 导入路径 wos_endnote、records CLI 及九个命令保持不变。此次只调整安装元数据、对应测试及文档，不引入业务功能变化；仓库迁移及旧包卸载见 README。

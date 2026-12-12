@@ -51,7 +51,7 @@ class RecordsCLITests(unittest.TestCase):
             self.assertEqual(exc.exception.code,2)
 
     def test_installed_entrypoint(self):
-        entries = {e.name:e.value for e in distribution("wos-endnote-recs-processor").entry_points
+        entries = {e.name:e.value for e in distribution("literature-records").entry_points
                    if e.group=="console_scripts"}
         self.assertEqual(entries,{"records":"wos_endnote.cli:main"})
         from shutil import which

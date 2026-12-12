@@ -12,13 +12,14 @@
     git switch main
     git pull --ff-only
     git log -1 --oneline
-    python -m venv .venv
+    python -m venv --prompt literature-records .venv
     .\.venv\Scripts\Activate.ps1
     python -m pip install -e .
+    python -c "from importlib.metadata import version; print(version('literature-records'))"
     records --help
     python -m unittest discover -s tests -v
 
-如果已有虚拟环境，可跳过创建步骤。历史合并前验收使用 feature/endnote-records-v2；合并后日常验收使用 main。遇到未提交改动先处理，不强制覆盖。确认九个 records 子命令及测试无失败；Linux 不执行 Windows junction 专项，Windows 应执行。旧安装入口如有残留，卸载包后重新安装。
+如果已有虚拟环境，可跳过创建步骤。旧仓库工作副本应先按 README 将 origin 改为 git@github.com:chenjing2000/literature-records-manager.git；激活旧环境后先卸载旧包 wos-endnote-recs-processor，再安装 literature-records。历史合并前验收使用 feature/endnote-records-v2；合并后日常验收使用 main。遇到未提交改动先处理，不强制覆盖。确认九个 records 子命令及测试无失败；Linux 不执行 Windows junction 专项，Windows 应执行。旧安装入口如有残留，卸载包后重新安装。
 
 ## 2. 真实数据回归
 
@@ -76,4 +77,8 @@
 
 ## 7. 合并后最终复验及结项
 
-PR #2 已 Squash Merge（`ebf375301559d4584e6b54127bcd0579e2799665`）。合并前后完整文件树一致；[main CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588617520) 及 [后续文档提交 CI](https://github.com/chenjing2000/wos-endnote-recs-processor/actions/runs/48588834267) 四种环境均通过。用户在 main `69306dca45ecc57901e98e6d2129810ea373e31c` 完成最终复验：源码、测试和受 Git 管理的配置树匹配，版本 0.2.0，九个命令正常，166 项通过、2 项因 WinError 1314 跳过、0 失败，1.886 秒；真实 JCR 文件存在、工作区干净，显示 V2 FINAL ACCEPTANCE PASSED。已核实远端开发分支删除，仅保留 main；本机分支清理和最新文档同步尚未另行核验。V2 正式结项，后续文档提交不改变业务代码。
+PR #2 已 Squash Merge（`ebf375301559d4584e6b54127bcd0579e2799665`）。合并前后完整文件树一致；[main CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48588617520) 及 [后续文档提交 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48588834267) 四种环境均通过。用户在 main `69306dca45ecc57901e98e6d2129810ea373e31c` 完成最终复验：源码、测试和受 Git 管理的配置树匹配，版本 0.2.0，九个命令正常，166 项通过、2 项因 WinError 1314 跳过、0 失败，1.886 秒；真实 JCR 文件存在、工作区干净，显示 V2 FINAL ACCEPTANCE PASSED。已核实远端开发分支删除，仅保留 main；本机分支清理和最新文档同步尚未另行核验。V2 正式结项，后续文档提交不改变业务代码。
+
+## 8. 更名后安装验收（2026-12-12）
+
+仓库与安装包更名后，执行第 1 节安装及测试，确认 distribution literature-records 版本为 0.2.0、旧 distribution 已卸载，records 仍是唯一 CLI，九个子命令不变。保留既有 Python 导入路径 wos_endnote，不重跑已通过的全部真实数据回归（业务源码、配置未修改）。本机迁移尚待执行，历史验收结果不等同于新安装验收。

@@ -1,17 +1,33 @@
-# WOS EndNote Records Processor
+# Literature Records Manager
 
-V2（0.2.0）。支持 Web of Science plain-text records 与 EndNote Tagged records，自动识别输入格式，保持原格式输出。九个 records 命令已完成综合审查、Windows 本机及真实数据验收。Python 3.11+，运行时仅依赖标准库。
+V2（0.2.0），Python 安装包（distribution）名称为 `literature-records`。支持 Web of Science plain-text records 与 EndNote Tagged records，自动识别输入格式，保持原格式输出。九个 records 命令已完成综合审查、Windows 本机及真实数据验收。Python 3.11+，运行时仅依赖标准库。
 
 ## 安装 / 更新（Windows PowerShell）
 
 在仓库根目录执行：
 
-    python -m venv .venv
+    python -m venv --prompt literature-records .venv
     .\.venv\Scripts\Activate.ps1
     python -m pip install -e .
     records --help
 
-已有虚拟环境只需重新激活并执行 pip install -e .。V2 唯一 CLI 为 records，不再安装 wos-recs。若旧环境残留旧入口，先执行 python -m pip uninstall wos-endnote-recs-processor，再重新安装。亦可使用 python -m wos_endnote.cli --help。
+仓库 SSH 地址：`git@github.com:chenjing2000/literature-records-manager.git`。
+
+已有旧仓库的工作副本无需重新克隆，也不必移动本地目录。先确认工作区干净并切换至 main，再执行：
+
+    git remote set-url origin git@github.com:chenjing2000/literature-records-manager.git
+    git fetch origin --prune
+    git pull --ff-only origin main
+
+已有 .venv 可继续使用。先激活旧环境，卸载旧 distribution，再从当前仓库安装新 distribution，避免两个包同时拥有 records 入口：
+
+    .\.venv\Scripts\Activate.ps1
+    python -m pip uninstall -y wos-endnote-recs-processor
+    python -m pip install -e .
+    python -c "from importlib.metadata import version; print(version('literature-records'))"
+    records --help
+
+新建虚拟环境仍使用已忽略的 .venv 目录，--prompt literature-records 只设置激活提示名称。已有环境若也需更新提示名称，可先退出环境，再执行 python -m venv --prompt literature-records .venv（不使用 --clear），随后重新激活。实际本地目录可保持不变。安装包改名不改变 0.2.0 版本、records 命令或 wos_endnote Python 导入路径；不再安装 wos-recs。亦可使用 python -m wos_endnote.cli --help。
 
 ## 配置
 
