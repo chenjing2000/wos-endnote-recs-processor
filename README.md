@@ -16,7 +16,7 @@ V2（0.2.0），Python 安装包（distribution）名称为 `literature-records`
 
 ### 旧工作副本迁移
 
-已有工作副本无需重新克隆。建议本地仓库目录统一为 `C:\pywork\literature-records-manager`。如需更名，先退出已激活的旧环境（如已激活，执行 deactivate），关闭占用目录的 IDE 或其他程序，从父目录将旧工作副本重命名为 literature-records-manager；确认目标目录不存在，不覆盖其他仓库。Python 虚拟环境不可直接搬迁后继续使用：更名后将原 .venv 备份移出项目目录（仅在确有旧环境时），由 uv 重建。不要移动或删除独立文献、JCR 数据或 PDF。进入新仓库目录，确认工作区干净并切换至 main，再执行：
+已有工作副本无需重新克隆。建议本地仓库目录统一为 `E:\pywork\literature-records-manager`。如需更名，先退出已激活的旧环境（如已激活，执行 deactivate），关闭占用目录的 IDE 或其他程序，从父目录将旧工作副本重命名为 literature-records-manager；确认目标目录不存在，不覆盖其他仓库。Python 虚拟环境不可直接搬迁后继续使用：更名后将原 .venv 备份移出项目目录（仅在确有旧环境时），由 uv 重建。不要移动或删除独立文献、JCR 数据或 PDF。进入新仓库目录，确认工作区干净并切换至 main，再执行：
 
     git remote set-url origin git@github.com:chenjing2000/literature-records-manager.git
     git fetch origin --prune
@@ -44,11 +44,11 @@ uv sync 默认精确同步项目环境，会移除未声明的包（包括残留
 |---|---|
 | group_refs.txt | A/B/C 期刊分组、ignore.a/b/c 关键词、默认删除标签 |
 | properwords.txt | 标题专业术语及缩写 |
-| JCRZKY.txt | 本地 IF 与 JCR 分区，三列 Tab 分隔：期刊、IF、分区 |
+| JCRZKY.txt | Git 管理的 IF 与 JCR 分区，三列 Tab 分隔：期刊、IF、分区 |
 
 三份文件共用。tags.ignore 仅用于 WOS；可选 tags.ignore.endnote 仅用于 EndNote，不设置时不删除任何 EndNote 字段。例如 tags.ignore.endnote\|%Z\|%+\|（仅为格式示例，按需设置）。EndNote 标签区分大小写。
 
-将实际 JCR 数据复制为 data/JCRZKY.txt；不提交真实指标。JCRZKY.example.txt 仅为格式示例。--jcr-year 默认 2025，仅标注实际数据年份，不自动下载或选择数据。缺失 JCR 时 filter/shorten 可继续并标记，enrich 报错。EndNote 设置与多电脑部署见 [部署手册](docs/ENDNOTE-DEPLOYMENT.md)。
+data/JCRZKY.txt 已纳入 Git 管理，当前包含用户提供的 87 种期刊指标；克隆或同步仓库即可取得，不再需要复制示例文件。更新指标时直接编辑该文件并提交，保留三列 Tab 分隔格式。该表仅覆盖所列期刊，并非完整 JCR 数据库。真实文献题录和 PDF 仍由用户本地保管。--jcr-year 默认 2025，仅标注实际数据年份，不自动下载或选择数据。缺失 JCR 时 filter/shorten 可继续并标记，enrich 报错。EndNote 设置与多电脑部署见 [部署手册](docs/ENDNOTE-DEPLOYMENT.md)。
 
 ## 命令速查
 

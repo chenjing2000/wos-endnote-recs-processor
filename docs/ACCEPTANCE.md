@@ -1,12 +1,12 @@
 # V2 Windows 本机验收（E8）
 
-本手册记录 V2 验收流程与已完成的 E8 实机结果。PR #2 的合并以这些验收结果为依据。不得用示例 JCR 冒充实际数据；不要上传真实题录、JCR 文件或 PDF 到 GitHub。
+本手册记录 V2 验收流程与已完成的 E8 实机结果。PR #2 的合并以这些验收结果为依据。不要上传真实题录或 PDF 到 GitHub。正式 JCR 配置 data/JCRZKY.txt 已纳入 Git 管理；验收应使用指定版本的实际配置。
 
 ## 1. 同步及自动化测试
 
 在 PowerShell 执行（确保本机工作区无未提交改动）：
 
-    Set-Location C:\pywork\literature-records-manager
+    Set-Location E:\pywork\literature-records-manager
     git status --short
     git fetch origin --prune
     git switch main
@@ -23,7 +23,7 @@
 
 ## 2. 真实数据回归
 
-使用 tests/real_data_regression.py，输入路径替换为你本机真实文件。脚本只在系统临时目录生成测试输出，结束后删除临时输出；原始题录及配置 SHA-256 前后对比，原始文件不修改。必须使用真实 JCRZKY.txt。
+使用 tests/real_data_regression.py，输入路径替换为你本机真实文件。脚本只在系统临时目录生成测试输出，结束后删除临时输出；原始题录及配置 SHA-256 前后对比，原始文件不修改。使用仓库中正式的 data/JCRZKY.txt，或明确指定其他实际配置。历史精确数量断言要求配置与历史基线完全一致。
 
     uv run --locked python tests/real_data_regression.py --wos "E:\LOAD\savedrecs*.txt" --config data --reference-date 2026-12-09 --expect-wos-v1
     uv run --locked python tests/real_data_regression.py --endnote "E:\LOAD\RL2026.txt" --config data --reference-date 2026-12-09
@@ -90,3 +90,7 @@ PR #2 已 Squash Merge（`ebf375301559d4584e6b54127bcd0579e2799665`）。合并�
 ## 10. 完整更名后复验（2026-12-12）
 
 从 README 约定的新目录执行 uv sync --locked --python 3.13，核对 distribution 版本 0.2.0、import literature_records、records CLI 及 uv lock --check，运行完整 unittest。旧模块不再提供，外部 Python 脚本改用 literature_records 导入。历史真实数据和 EndNote 验收仍有效，业务模块内容不变；本机目录与环境复验待用户执行。
+
+## 11. 正式 JCR 配置入库检查
+
+用户提交 a9aed68 后，远端 data/JCRZKY.txt 包含 87 种期刊，三列 Tab 分隔，数值格式及期刊名称唯一性通过检查。旧示例已删除，Git 不再忽略正式文件。新的数据版本不能直接假定与历史真实数据回归数量一致；只有输入和配置完全相同才使用 --expect-wos-v1。真实题录及 PDF 仍在本地保存。

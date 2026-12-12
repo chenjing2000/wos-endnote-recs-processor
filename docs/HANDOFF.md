@@ -4,12 +4,13 @@
 
 - 项目名称 Literature Records Manager；GitHub 仓库：[chenjing2000/literature-records-manager](https://github.com/chenjing2000/literature-records-manager)，SSH：`git@github.com:chenjing2000/literature-records-manager.git`。
 - 安装包 `literature-records`，版本 0.2.0；Python 源码包 `src/literature_records/`、导入路径 `literature_records`，CLI `records`（入口 `literature_records.cli:main`）。旧 Python 导入路径不再兼容，公共函数、数据格式及业务逻辑保持不变。当前项目环境统一由 uv 管理：`uv sync --locked --python 3.13`，执行命令使用 `uv run --locked records ...`，测试使用 `uv run --locked python -m unittest discover -s tests -v`。提交 uv.lock，不提交 .venv；pyproject.toml 保留 setuptools 与现有元数据，无运行时第三方依赖。详见 README。
-- GitHub 已完成仓库重命名，沿用原提交历史及 PR，历史链接统一指向新仓库。[更名后 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48906286057) 四种环境均通过；[uv 迁移 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48907068820) 四种环境均通过；本机目录重命名、origin 地址及 uv 环境重建待用户执行和复验，详见 README。
+- GitHub 已完成仓库重命名，沿用原提交历史及 PR，历史链接统一指向新仓库。[更名后 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48906286057) 四种环境均通过；[uv 迁移 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48907068820) 四种环境均通过；本机目录重命名及 origin 同步已由用户终端日志确认；uv 环境重建及复验尚未收到新日志，详见 README。
 
 - 版本 0.2.0，唯一 CLI records；E0–E8 合并前验收全部通过，PR #2 已 Squash Merge 至 main。
 - E7 最终业务代码提交：`52a03a9c1facb838e00fe68e4f9a52f9c89b99e6`；用户本机验收基线 `a4d47cb6e7d3699f7dac0be14fb91be76f9be082`；本次仅更新文档，不改变业务代码。
 - [CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48331502575) Windows 两版本各 168/168，Linux 两版本各 167 通过、1 Windows junction 专项跳过；本机 166 通过、2 符号链接权限跳过、0 失败，junction 通过。
-- 统一约定本机目录：`C:\pywork\literature-records-manager`（待本机迁移确认）；此前 V2 验收使用旧工作副本，Python 3.13.13。
+- 当前本机目录：`E:\pywork\literature-records-manager`（用户最新终端日志确认）；此前 V2 验收使用 Python 3.13.13。
+- `data/JCRZKY.txt` 已由用户提交到 main（`a9aed68`），87 种期刊、三列 Tab 分隔，格式及期刊名称唯一性核验通过；示例文件已删除，.gitignore 不再忽略该数据。三个配置文件均纳入 Git 管理。
 - 真实 4000 WOS + 新版 1000 EndNote、PDF 关联、EndNote 导入导出与双附件打开、shorts 展示软件全部通过。详见 [ACCEPTANCE.md](ACCEPTANCE.md) 第 6 节及 [ENDNOTE-DEPLOYMENT.md](ENDNOTE-DEPLOYMENT.md) v1.3。
 - 合并提交 `ebf375301559d4584e6b54127bcd0579e2799665`；合并前验收文档提交 `5e6c50e117471b9b2154f2765fb0611370685dab`，完整文件树均为 `ef7ea7f5652cf29801c8fed833ea3b4b0214e1c1`。
 - [合并前 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48588430192) 与 [合并后 main CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48588617520) 均通过：Windows 各 168、Linux 各 167 通过及 1 平台限定跳过，无失败。合并后本机同步及复验已通过（166 通过、2 符号链接权限跳过、0 失败，1.886 s）；源码、测试、受 Git 管理的配置文件树一致，JCRZKY.txt 存在，工作区干净。V2 正式验收结束。已核实 GitHub 远端仅保留 main，feature/endnote-records-v2 已删除。本地分支删除及最新文档同步尚无新终端日志，不作已完成断言。后续开发从最新 main 开始，先讨论再建立新开发分支。
@@ -33,7 +34,7 @@
 
 WOS plain-text records 读取、输出、合并、DOI/UT 去重、期刊/关键词/年份/引用/文献类型筛选、字段精简、独立 shorts 生成、Python API 和 CLI。默认输出位置跟随输入目录，-o/--output 保留 Path 类型并支持显式覆盖。WOS 不增加 IF 和 JCR 字段。模块设计见 [DESIGN.md](DESIGN.md)。
 
-配置目录 data/：group_refs.txt、properwords.txt 为已确认版本；JCRZKY.example.txt 为格式示例。实际 2025 年 JCRZKY.txt（用户提供 86 种期刊）及真实 WOS 数据仅在本地使用，不提交。将 JCR.txt 复制为 data/JCRZKY.txt。
+V1 当时仅跟踪 group_refs.txt、properwords.txt 和 JCR 格式示例；实际期刊指标及真实 WOS 数据在本地使用。此历史策略已被第 23 节更新的 JCR 数据管理约定取代。
 
 ## 3. 验收记录
 
@@ -154,7 +155,7 @@ V2 设计已确认，代码仍为 V1。独立开发分支 feature/endnote-record
 
 ## 16. E8 合并前验收完成
 
-详见 [ACCEPTANCE.md](ACCEPTANCE.md) 第 6 节。用户确认双附件打开及 shorts 展示软件正常，并明确授权更新文档和 Squash Merge。真实文献和 JCR 不提交；本次部署手册升级 v1.3，记录新电脑 Display Fields 与 Field Editing 修复。没有业务代码变化。合并后须确认文件树及 main CI，并在本机同步、重新安装及运行测试。
+详见 [ACCEPTANCE.md](ACCEPTANCE.md) 第 6 节。用户确认双附件打开及 shorts 展示软件正常，并明确授权更新文档和 Squash Merge。当时真实文献和 JCR 不提交（JCR 管理策略后续变更，见第 23 节）；本次部署手册升级 v1.3，记录新电脑 Display Fields 与 Field Editing 修复。没有业务代码变化。合并后须确认文件树及 main CI，并在本机同步、重新安装及运行测试。
 
 ## 17. PR #2 合并及 main CI
 
@@ -166,7 +167,7 @@ PR #2 已 Squash Merge，合并提交 `ebf375301559d4584e6b54127bcd0579e2799665`
 
 ## 19. V2 结项及后续开发基线
 
-远端分支清理经 GitHub 查询确认，仅 main 存在；PR #2 保持已合并状态。V2 0.2.0 正式结项，无待完成的业务开发或阻断性缺陷。后续从最新 origin/main 开始，先阅读本文件、README.md、DESIGN.md 及相关验收记录，按新需求讨论后再开发。若本机仍残留 feature/endnote-records-v2（已核验的旧提交），可删除该分支并 fetch --prune；本机最新文档同步及分支清理未独立核验。源码树 `bee51cface114d324ae7dd4e512a189ff0fcaa27`、测试树 `be820f29470b0ec4b9939e7114e32a34a64f8e22`、受 Git 管理的配置树 `3ad6dce387af60036c345094df47dd1cecc9d55a` 保持不变。真实 JCR、文献和 PDF 继续由用户本地管理。已知非阻断限制见 ACCEPTANCE.md。无需重新执行 E0–E8。
+远端分支清理经 GitHub 查询确认，仅 main 存在；PR #2 保持已合并状态。V2 0.2.0 正式结项，无待完成的业务开发或阻断性缺陷。后续从最新 origin/main 开始，先阅读本文件、README.md、DESIGN.md 及相关验收记录，按新需求讨论后再开发。若本机仍残留 feature/endnote-records-v2（已核验的旧提交），可删除该分支并 fetch --prune；本机最新文档同步及分支清理未独立核验。源码树 `bee51cface114d324ae7dd4e512a189ff0fcaa27`、测试树 `be820f29470b0ec4b9939e7114e32a34a64f8e22`、受 Git 管理的配置树 `3ad6dce387af60036c345094df47dd1cecc9d55a` 保持不变。当时期刊指标、文献和 PDF 由用户本地管理；JCR 数据管理已在第 23 节更新。已知非阻断限制见 ACCEPTANCE.md。无需重新执行 E0–E8。
 
 ## 20. 仓库及安装包更名（2026-12-12）
 
@@ -179,3 +180,7 @@ GitHub 仓库已重命名为 literature-records-manager，main 更名前基线 `
 ## 22. Python 源码包统一命名（2026-12-12）
 
 用户确认完整更名方案：GitHub 仓库 literature-records-manager，建议本机目录 C:\pywork\literature-records-manager，distribution literature-records，源码包及 import literature_records，CLI records，uv 环境 .venv。11 个业务模块原样移动至 src/literature_records/（内容保持一致）；同步更新测试、真实数据回归脚本、示例及 pyproject.toml 的 CLI 入口。旧 Python 导入路径不提供兼容层，外部调用脚本需替换导入路径。版本仍为 0.2.0，业务逻辑、原生数据格式、配置与依赖声明不变；uv.lock 无依赖变化，使用 uv sync --locked 验证。CI 保留原四环境矩阵。README 与现行文档统一命名，历史目录不作为现行路径；本机迁移尚待执行。此次更名前基线 f1e68d787368ae5e2e309694d300811e60d9adc9。
+
+## 23. JCR 正式配置文件纳入版本管理（2026-12-12）
+
+用户本机 `E:\pywork\literature-records-manager` 已将示例文件删除（298cfc3），移除 .gitignore 对 JCRZKY.txt 的忽略规则并提交正式文件（a9aed68e7a9dfc1d8c7cc23c671f5de3d7410a82）。远端核验：data/JCRZKY.txt 有 87 条、87 个不同期刊名，每条三列 Tab 分隔，IF 数值及分区 1–4 格式有效。正式期刊指标与其他两个配置文件共同纳入 Git 管理；以后直接更新此文件并提交，真实文献和 PDF 仍不提交。用户文件未声明指标数据年，程序 --jcr-year 默认 2025 保持不变，仅作为标注，不自动验证或更新。旧示例和历史 86 期刊数据不再作为现行配置。此次文档同步不修改程序、配置或锁文件；旧真实回归结果只对应当时数据版本。
