@@ -3,13 +3,13 @@
 ## 当前 V2 状态（2026-12-12）
 
 - 项目名称 Literature Records Manager；GitHub 仓库：[chenjing2000/literature-records-manager](https://github.com/chenjing2000/literature-records-manager)，SSH：`git@github.com:chenjing2000/literature-records-manager.git`。
-- 安装包 `literature-records`（原 `wos-endnote-recs-processor`），版本 0.2.0；Python 模块 `wos_endnote`、CLI `records`、数据格式及业务代码不变。当前项目环境统一由 uv 管理：`uv sync --locked --python 3.13`，执行命令使用 `uv run --locked records ...`，测试使用 `uv run --locked python -m unittest discover -s tests -v`。提交 uv.lock，不提交 .venv；pyproject.toml 保留 setuptools 与现有元数据，无运行时第三方依赖。详见 README。
-- GitHub 已完成仓库重命名，沿用原提交历史及 PR，历史链接统一指向新仓库。[更名后 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48906286057) 四种环境均通过；本地 origin 地址及 uv 环境迁移仍待用户执行及复验，未改动用户本机目录。
+- 安装包 `literature-records`，版本 0.2.0；Python 源码包 `src/literature_records/`、导入路径 `literature_records`，CLI `records`（入口 `literature_records.cli:main`）。旧 Python 导入路径不再兼容，公共函数、数据格式及业务逻辑保持不变。当前项目环境统一由 uv 管理：`uv sync --locked --python 3.13`，执行命令使用 `uv run --locked records ...`，测试使用 `uv run --locked python -m unittest discover -s tests -v`。提交 uv.lock，不提交 .venv；pyproject.toml 保留 setuptools 与现有元数据，无运行时第三方依赖。详见 README。
+- GitHub 已完成仓库重命名，沿用原提交历史及 PR，历史链接统一指向新仓库。[更名后 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48906286057) 四种环境均通过；[uv 迁移 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48907068820) 四种环境均通过；本机目录重命名、origin 地址及 uv 环境重建待用户执行和复验，详见 README。
 
 - 版本 0.2.0，唯一 CLI records；E0–E8 合并前验收全部通过，PR #2 已 Squash Merge 至 main。
 - E7 最终业务代码提交：`52a03a9c1facb838e00fe68e4f9a52f9c89b99e6`；用户本机验收基线 `a4d47cb6e7d3699f7dac0be14fb91be76f9be082`；本次仅更新文档，不改变业务代码。
 - [CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48331502575) Windows 两版本各 168/168，Linux 两版本各 167 通过、1 Windows junction 专项跳过；本机 166 通过、2 符号链接权限跳过、0 失败，junction 通过。
-- 实际本机目录：`C:\pywork\wos_endnote_records_processor`；Python 3.13.13。
+- 统一约定本机目录：`C:\pywork\literature-records-manager`（待本机迁移确认）；此前 V2 验收使用旧工作副本，Python 3.13.13。
 - 真实 4000 WOS + 新版 1000 EndNote、PDF 关联、EndNote 导入导出与双附件打开、shorts 展示软件全部通过。详见 [ACCEPTANCE.md](ACCEPTANCE.md) 第 6 节及 [ENDNOTE-DEPLOYMENT.md](ENDNOTE-DEPLOYMENT.md) v1.3。
 - 合并提交 `ebf375301559d4584e6b54127bcd0579e2799665`；合并前验收文档提交 `5e6c50e117471b9b2154f2765fb0611370685dab`，完整文件树均为 `ef7ea7f5652cf29801c8fed833ea3b4b0214e1c1`。
 - [合并前 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48588430192) 与 [合并后 main CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48588617520) 均通过：Windows 各 168、Linux 各 167 通过及 1 平台限定跳过，无失败。合并后本机同步及复验已通过（166 通过、2 符号链接权限跳过、0 失败，1.886 s）；源码、测试、受 Git 管理的配置文件树一致，JCRZKY.txt 存在，工作区干净。V2 正式验收结束。已核实 GitHub 远端仅保留 main，feature/endnote-records-v2 已删除。本地分支删除及最新文档同步尚无新终端日志，不作已完成断言。后续开发从最新 main 开始，先讨论再建立新开发分支。
@@ -21,7 +21,7 @@
 ## 1. V1 当时的正式状态
 
 - 仓库：[原仓库（现 Literature Records Manager）](https://github.com/chenjing2000/literature-records-manager)
-- 本地目录：`E:\pywork\wos-endnote-recs-processor`
+- 本地目录：V1 时期的旧工作副本（历史路径，不再作为现行约定）
 - 版本：0.1.0；Python 3.11+；标准库运行时依赖。
 - 正式业务代码基线：`c452d89e81818446214e51078b2df1454be1b3a8`。
 - PR [#1](https://github.com/chenjing2000/literature-records-manager/pull/1) 已 Squash Merge；合并前验收提交 `24bc93eb8e1f4a4406170134ea802b3de0b273cc`。
@@ -170,8 +170,12 @@ PR #2 已 Squash Merge，合并提交 `ebf375301559d4584e6b54127bcd0579e2799665`
 
 ## 20. 仓库及安装包更名（2026-12-12）
 
-GitHub 仓库已重命名为 literature-records-manager，main 更名前基线 `80cd7334969e834773636be3f18a2c2d6b625bff`，历史提交和 PR 保留。distribution 名称改为 literature-records，虚拟环境激活提示名称使用 literature-records，目录仍为 .venv；测试同步检查新 distribution 的 records entry point。README、部署、设计、验收及交接文档同步更新。保留旧名称仅用于迁移卸载命令或明确标注的历史记录。此次不修改业务源码、数据文件及版本号。后续需用户本机更新 origin、重新安装及复验；不把远端修改等同于本机已迁移。
+GitHub 仓库已重命名为 literature-records-manager，main 更名前基线 `80cd7334969e834773636be3f18a2c2d6b625bff`，历史提交和 PR 保留。distribution 名称改为 literature-records，虚拟环境激活提示名称使用 literature-records，目录仍为 .venv；测试同步检查新 distribution 的 records entry point。README、部署、设计、验收及交接文档同步更新。本节记录当时的更名阶段，现行命名及迁移方式以上方为准。此次不修改业务源码、数据文件及版本号。后续需用户本机更新 origin、重新安装及复验；不把远端修改等同于本机已迁移。
 
 ## 21. uv 环境管理迁移（2026-12-12）
 
 用户要求由手工 venv/pip 安装迁移为 uv 项目管理。基线 `eab09f2b77cecae546c6ad1b7ad3f9e823bd8eed`。检查 pyproject.toml：标准 PEP 517 构建及 PEP 621 元数据已足够，setuptools>=61、src 布局、requires-python>=3.11、dependencies=[]、records entry point 均保留，不添加冗余 tool.uv、requirements.txt 或 .python-version。使用 uv 0.10.0 实际生成 uv.lock 并通过 uv lock --check；CI 使用 astral-sh/setup-uv，保留 Windows/Linux × Python 3.11/3.13 矩阵，uv sync --locked 后 uv run --locked 执行 unittest。README 和现行 docs 命令统一使用 uv，历史操作记录保留。旧 .venv 在退出激活后可由 uv 精确同步，未声明包会移除；若旧环境另有用途先备份移出仓库。业务代码、版本、配置及数据不变。本机实际迁移及复验尚待执行。
+
+## 22. Python 源码包统一命名（2026-12-12）
+
+用户确认完整更名方案：GitHub 仓库 literature-records-manager，建议本机目录 C:\pywork\literature-records-manager，distribution literature-records，源码包及 import literature_records，CLI records，uv 环境 .venv。11 个业务模块原样移动至 src/literature_records/（内容保持一致）；同步更新测试、真实数据回归脚本、示例及 pyproject.toml 的 CLI 入口。旧 Python 导入路径不提供兼容层，外部调用脚本需替换导入路径。版本仍为 0.2.0，业务逻辑、原生数据格式、配置与依赖声明不变；uv.lock 无依赖变化，使用 uv sync --locked 验证。CI 保留原四环境矩阵。README 与现行文档统一命名，历史目录不作为现行路径；本机迁移尚待执行。此次更名前基线 f1e68d787368ae5e2e309694d300811e60d9adc9。

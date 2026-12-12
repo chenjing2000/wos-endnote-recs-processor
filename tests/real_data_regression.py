@@ -8,13 +8,13 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from wos_endnote import (
+from literature_records import (
     RecordFormat, read_records, read_wos, read_endnote, write_records,
     deduplicate, filter_records, FilterOptions, write_report, record_stats,
     load_config, format_records, enrich_records, write_enrichment_report,
     remove_fields, write_shorts, attach_records, write_attachment_outputs,
 )
-from wos_endnote.cli import expand_inputs
+from literature_records.cli import expand_inputs
 
 
 def require(condition, message):

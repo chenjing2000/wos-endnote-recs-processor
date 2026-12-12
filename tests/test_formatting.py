@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from wos_endnote import (
+from literature_records import (
     Config, EndNoteRecord, WosRecord, enrich_records, format_records,
     journal_display, normalize_title, replace_fields, write_enrichment_report,
     write_records,

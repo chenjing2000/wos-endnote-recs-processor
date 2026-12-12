@@ -1,8 +1,8 @@
 from pathlib import Path
 import argparse
-from wos_endnote import (read_wos, write_wos, deduplicate, load_config,
+from literature_records import (read_wos, write_wos, deduplicate, load_config,
                          FilterOptions, filter_wos, write_report)
-from wos_endnote.wos import check_outputs
+from literature_records.wos import check_outputs
 
 def main():
     parser = argparse.ArgumentParser()

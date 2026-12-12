@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
-from wos_endnote import *
+from literature_records import *
 from test_wos import rec
 
 def config():

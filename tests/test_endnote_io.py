@@ -2,11 +2,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wos_endnote import (
+from literature_records import (
     EndNoteRecord, RecordFormat, detect_format, read_endnote, read_records,
     write_endnote,
 )
-from wos_endnote.wos import WosRecord
+from literature_records.wos import WosRecord
 
 
 FULL = (

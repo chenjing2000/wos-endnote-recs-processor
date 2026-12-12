@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from wos_endnote import (
+from literature_records import (
     EndNoteRecord, attach_records, build_pdf_index, pdf_title_key,
     read_endnote, write_attachment_outputs, write_records,
 )
@@ -161,7 +161,7 @@ class AttachmentTests(unittest.TestCase):
             if Path(path).name=="blocked":
                 raise PermissionError("test failure")
             return real(path)
-        with patch("wos_endnote.attachments.os.scandir",side_effect=scan):
+        with patch("literature_records.attachments.os.scandir",side_effect=scan):
             result=attach_records([enw()],self.pdf,recursive=True)
         self.assertEqual(result.counts["unmatched"],1)
         self.assertEqual(len(result.index.issues),1)
@@ -171,7 +171,7 @@ class AttachmentTests(unittest.TestCase):
         self.make("nested/Example.pdf")
         self.make("Example.pdf")
         real=os.scandir
-        with patch("wos_endnote.attachments.os.scandir",wraps=real) as scan:
+        with patch("literature_records.attachments.os.scandir",wraps=real) as scan:
             attach_records([enw() for _ in range(100)],self.pdf,recursive=True)
         self.assertEqual(scan.call_count,2)
 

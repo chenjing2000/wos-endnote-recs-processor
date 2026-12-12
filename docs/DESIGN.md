@@ -94,8 +94,12 @@ V2 的现行设计已通过本机自动化测试、4000 条 WOS、1000 条新版
 
 ### 项目与安装身份（2026-12-12）
 
-仓库名称 literature-records-manager，安装包名称 literature-records，版本 0.2.0。虚拟环境默认目录 .venv，由 uv 管理，无须手动激活。Python 导入路径 wos_endnote、records CLI 及九个命令保持不变。仓库迁移见 README；更名未引入业务功能变化。
+仓库名称 literature-records-manager，安装包名称 literature-records，版本 0.2.0。虚拟环境默认目录 .venv，由 uv 管理，无须手动激活。源码包 src/literature_records/，Python 导入路径 literature_records，CLI 入口 literature_records.cli:main。records CLI 及九个命令保持不变。旧 Python 导入路径不提供兼容层。仓库及本机目录迁移见 README；更名未引入业务功能变化。
 
 ### uv 项目环境管理（2026-12-12）
 
 保留标准 pyproject.toml 与 setuptools 构建后端，uv sync --locked 自动创建或同步项目 .venv 并可编辑安装本项目；uv run --locked 执行 CLI、脚本及测试。提交 uv.lock 保证项目依赖解析一致（不等于锁定隔离构建工具），.venv 不入库。Python >=3.11 保持，CI 固定 uv 0.10.0、使用 3.11/3.13 矩阵；不增加运行时依赖、requirements.txt 或单一 Python 版本限制。锁文件通过 uv lock 管理，不手工修改。
+
+### 统一源码命名（2026-12-12）
+
+仓库及本地目录使用 literature-records-manager，distribution 使用 literature-records，Python 包使用 literature_records，CLI 继续 records。原 11 个业务模块仅移动路径，内部相对导入不变；外部导入、测试与示例同步调整。版本 0.2.0 与依赖声明不变，锁文件无需改变依赖内容，通过 uv sync --locked 校验。

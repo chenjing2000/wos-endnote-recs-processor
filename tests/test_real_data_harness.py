@@ -5,7 +5,7 @@ from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 
-from wos_endnote import write_records
+from literature_records import write_records
 from test_shared_records import enw, wos
 from real_data_regression import main
 

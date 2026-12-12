@@ -1,8 +1,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-from wos_endnote import read_wos,write_wos
-from wos_endnote.cli import main
+from literature_records import read_wos,write_wos
+from literature_records.cli import main
 from test_wos import rec
 
 class CLITests(unittest.TestCase):

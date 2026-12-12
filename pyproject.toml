@@ -10,7 +10,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.scripts]
-records = "wos_endnote.cli:main"
+records = "literature_records.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

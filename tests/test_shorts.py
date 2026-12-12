@@ -3,7 +3,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from wos_endnote import (Config, extract_reference_dois, format_short_record,
+from literature_records import (Config, extract_reference_dois, format_short_record,
                          shorten_wos_records, write_shorts, write_wos, WosRecord)
 
 def fixture():
@@ -53,7 +53,7 @@ class ShortsTests(unittest.TestCase):
             self.assertEqual(p.read_bytes(),b"")
 
     def test_journal_hyphen_case(self):
-        from wos_endnote.shorts import journal_display
+        from literature_records.shorts import journal_display
         self.assertEqual(journal_display("IEEE TRANSACTIONS ON SYSTEMS MAN CYBERNETICS-SYSTEMS"),
                          "IEEE Transactions on Systems Man Cybernetics-Systems")
         self.assertEqual(journal_display("IEEE-CAA JOURNAL OF AUTOMATICA SINICA"),
@@ -71,7 +71,7 @@ class ShortsTests(unittest.TestCase):
 
     def test_loaded_config_protection(self):
         import shutil
-        from wos_endnote import load_config
+        from literature_records import load_config
         with tempfile.TemporaryDirectory() as d:
             folder=Path(d)
             source=Path(__file__).resolve().parents[1]/"data"

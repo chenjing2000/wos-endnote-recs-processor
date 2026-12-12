@@ -332,7 +332,7 @@ Python 读取支持这两种附件表现；新增仍写多行 %> + 绝对路径�
 
 ## 10. 日常使用
 
-Python 项目现为 Literature Records Manager，仓库 SSH 地址 `git@github.com:chenjing2000/literature-records-manager.git`，安装包 `literature-records`，命令仍为 `records`。项目环境通过 `uv sync --locked --python 3.13` 管理，日常执行 `uv run --locked records ...`，无需手动激活。更名与 uv 迁移不影响现有两个 .enf、一个 .ens、Reference Types 或字段映射；旧环境迁移见 [README](../README.md)。
+Python 项目现为 Literature Records Manager，仓库 SSH 地址 `git@github.com:chenjing2000/literature-records-manager.git`，安装包 `literature-records`，Python 导入路径 `literature_records`，命令仍为 `records`。项目环境通过 `uv sync --locked --python 3.13` 管理，日常执行 `uv run --locked records ...`，无需手动激活。更名与 uv 迁移不影响现有两个 .enf、一个 .ens、Reference Types 或字段映射；旧环境迁移见 [README](../README.md)。
 
 保留原始 WOS，Python V2 enrich 输出扩展 IF/JQ 副本（不写 AAC）；用 ISI-CE 导入。EndNote 导出用定制样式，Python 可独立处理 Tagged 文件并补充 IF/JCR/AAC、附件，再用定制 EndNote Import 导入。V2 提供 `uv run --locked records enrich`，具体命令见 README；已通过上述用户本机验收。JCR 指标来自本地三列 Tab 分隔 JCRZKY.txt，不是中科院分区；查询失败保留已有指标并报告未刷新。TC 等只用于辅助文献筛选。
 

@@ -6,7 +6,7 @@
 
 在 PowerShell 执行（确保本机工作区无未提交改动）：
 
-    Set-Location C:\pywork\wos_endnote_records_processor
+    Set-Location C:\pywork\literature-records-manager
     git status --short
     git fetch origin --prune
     git switch main
@@ -15,10 +15,11 @@
     uv --version
     uv sync --locked --python 3.13
     uv run --locked python -c "from importlib.metadata import version; print(version('literature-records'))"
+    uv run --locked python -c "import literature_records; print(literature_records.__file__)"
     uv run --locked records --help
     uv run --locked python -m unittest discover -s tests -v
 
-先安装 uv（见 README），退出已激活的旧环境再执行。旧工作副本先按 README 将 origin 改为新 SSH 地址；uv sync 默认精确同步 .venv，会移除未声明的旧包，勿指向其他项目环境。历史合并前验收使用 feature/endnote-records-v2；现行验收使用 main。遇到未提交改动先处理，不强制覆盖。确认九个 records 子命令及测试无失败；Linux 不执行 Windows junction 专项，Windows 应执行。
+先安装 uv（见 README），退出已激活的旧环境，再完成本地目录重命名并备份旧 .venv，由 uv 重建后执行。旧工作副本先按 README 将 origin 改为新 SSH 地址；uv sync 默认精确同步 .venv，会移除未声明的旧包，勿指向其他项目环境。历史合并前验收使用 feature/endnote-records-v2；现行验收使用 main。遇到未提交改动先处理，不强制覆盖。确认九个 records 子命令及测试无失败；Linux 不执行 Windows junction 专项，Windows 应执行。
 
 ## 2. 真实数据回归
 
@@ -59,7 +60,7 @@
 
 ## 6. E8 实际验收记录（2026-12-10/11）
 
-合并前本机代码基线 a4d47cb6e7d3699f7dac0be14fb91be76f9be082；实际目录 C:\pywork\wos_endnote_records_processor；Python 3.13.13，包 0.2.0。
+合并前本机代码基线 a4d47cb6e7d3699f7dac0be14fb91be76f9be082；实际目录为当时旧工作副本（现行路径见第 1 节）；Python 3.13.13，包 0.2.0。
 
 | 项目 | 结果 |
 |---|---|
@@ -80,8 +81,12 @@ PR #2 已 Squash Merge（`ebf375301559d4584e6b54127bcd0579e2799665`）。合并�
 
 ## 8. 更名后安装验收（2026-12-12）
 
-仓库与安装包更名后，执行第 1 节安装及测试，确认 distribution literature-records 版本为 0.2.0、旧 distribution 已卸载，records 仍是唯一 CLI，九个子命令不变。保留既有 Python 导入路径 wos_endnote，不重跑已通过的全部真实数据回归（业务源码、配置未修改）。本机迁移尚待执行，历史验收结果不等同于新安装验收。
+仓库与安装包更名后，执行第 1 节安装及测试，确认 distribution literature-records 版本为 0.2.0、旧 distribution 已卸载，records 仍是唯一 CLI，九个子命令不变。现行 Python 导入路径为 literature_records，不保留旧模块兼容别名；不重跑已通过的全部真实数据回归（业务模块仅迁移目录，内容与配置不变）。本机迁移尚待执行，历史验收结果不等同于新安装验收。
 
 ## 9. uv 迁移验收（2026-12-12）
 
 使用第 1 节命令检查 uv sync --locked、项目包 0.2.0、records 九个子命令及 168 项自动化测试；执行 uv lock --check 确认锁文件与项目元数据一致，git status --short 确认未意外修改跟踪文件。CI 固定 uv 0.10.0，Python 3.11/3.13 与 Windows/Linux 矩阵不变。uv.lock 由该版本实际生成并检查，项目无运行时外部依赖；隔离构建工具仍可能需要网络。迁移仅涉及环境管理、CI、锁文件、文档，不需要重新执行全部真实数据及 EndNote 实机验收。本机 uv 复验尚待用户执行。
+
+## 10. 完整更名后复验（2026-12-12）
+
+从 README 约定的新目录执行 uv sync --locked --python 3.13，核对 distribution 版本 0.2.0、import literature_records、records CLI 及 uv lock --check，运行完整 unittest。旧模块不再提供，外部 Python 脚本改用 literature_records 导入。历史真实数据和 EndNote 验收仍有效，业务模块内容不变；本机目录与环境复验待用户执行。

@@ -8,9 +8,9 @@ import tempfile
 import unittest
 from importlib.metadata import distribution
 
-from wos_endnote import (EndNoteRecord, WosRecord, read_endnote, read_wos,
+from literature_records import (EndNoteRecord, WosRecord, read_endnote, read_wos,
                          write_records, shorten_records, format_short_record, Config)
-from wos_endnote.cli import main
+from literature_records.cli import main
 from test_shared_records import enw, wos
 from datetime import date
 
@@ -53,7 +53,7 @@ class RecordsCLITests(unittest.TestCase):
     def test_installed_entrypoint(self):
         entries = {e.name:e.value for e in distribution("literature-records").entry_points
                    if e.group=="console_scripts"}
-        self.assertEqual(entries,{"records":"wos_endnote.cli:main"})
+        self.assertEqual(entries,{"records":"literature_records.cli:main"})
         from shutil import which
         exe = which("records")
         self.assertIsNotNone(exe)

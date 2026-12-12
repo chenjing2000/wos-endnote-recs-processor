@@ -1,6 +1,6 @@
 import unittest
 
-from wos_endnote import Record, EndNoteRecord, WosRecord, deduplicate
+from literature_records import Record, EndNoteRecord, WosRecord, deduplicate
 
 
 def enw(ut="WOS:1", doi="10.1234/a", title="Example", extra=(), kind="Article"):

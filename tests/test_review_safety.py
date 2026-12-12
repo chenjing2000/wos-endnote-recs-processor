@@ -6,10 +6,10 @@ import os
 import subprocess
 import tempfile
 import unittest
-from wos_endnote import (EndNoteRecord, WosRecord, write_records, write_wos,
+from literature_records import (EndNoteRecord, WosRecord, write_records, write_wos,
     deduplicate, attach_records, format_records, Config, filter_records, FilterOptions)
-from wos_endnote.cli import main
-from wos_endnote.wos import atomic_text, check_outputs
+from literature_records.cli import main
+from literature_records.wos import atomic_text, check_outputs
 from test_shared_records import enw, wos
 
 
@@ -143,7 +143,7 @@ class SafetyReviewTests(unittest.TestCase):
 
 class BoundaryReviewTests(unittest.TestCase):
     def test_mixed_case_term_in_uppercase_title(self):
-        from wos_endnote import normalize_title
+        from literature_records import normalize_title
         config=Config({}, {g:() for g in "abc"}, {}, ("MPC",), ())
         title="ROBOT CONTROL USING dSPACE AND MPC"
         expected="Robot control using dSPACE and MPC"
@@ -151,7 +151,7 @@ class BoundaryReviewTests(unittest.TestCase):
         self.assertEqual(normalize_title(expected,config),expected)
 
     def test_protected_compact_math_and_html(self):
-        from wos_endnote import normalize_title
+        from literature_records import normalize_title
         config=Config({}, {g:() for g in "abc"}, {}, (), ())
         for title,expected in (
             ("x+y MODEL CONTROL","x+y model control"),
@@ -165,7 +165,7 @@ class BoundaryReviewTests(unittest.TestCase):
                 self.assertEqual(normalize_title(expected,config),expected)
 
     def test_known_journal_acronyms(self):
-        from wos_endnote import journal_display
+        from literature_records import journal_display
         self.assertEqual(journal_display("IFAC JOURNAL OF SYSTEMS AND CONTROL"),
                          "IFAC Journal of Systems and Control")
         self.assertEqual(journal_display("FRONTIERS IN ROBOTICS AND AI"),
@@ -177,7 +177,7 @@ class BoundaryReviewTests(unittest.TestCase):
                        "VR 1.0","PT J","TI Incomplete"))
 
     def test_invalid_jcr_path_rejected(self):
-        from wos_endnote import load_config
+        from literature_records import load_config
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             (root/"group_refs.txt").write_text(

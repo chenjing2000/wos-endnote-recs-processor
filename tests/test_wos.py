@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from wos_endnote import *
+from literature_records import *
 
 def rec(ut="WOS:1", doi="10.1234/a", title="Control of robots", extra=()):
     lines = ["PT J","TI "+title,"SO Example Journal","DT Article","PY 2023","TC 40"]

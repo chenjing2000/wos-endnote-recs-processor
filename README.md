@@ -12,11 +12,11 @@ V2（0.2.0），Python 安装包（distribution）名称为 `literature-records`
     uv sync --locked --python 3.13
     uv run --locked records --help
 
-项目支持 Python 3.11+，本机建议使用 3.13；uv 可选择现有兼容解释器，必要时下载 Python。CI 使用 uv 0.10.0，锁文件由该版本生成；本机可使用兼容的较新 uv 版本。uv 自动管理 .venv，安装当前项目为 editable package，不需要手工激活；`records` 仍是唯一 CLI，Python 导入路径为 `wos_endnote`。
+项目支持 Python 3.11+，本机建议使用 3.13；uv 可选择现有兼容解释器，必要时下载 Python。CI 使用 uv 0.10.0，锁文件由该版本生成；本机可使用兼容的较新 uv 版本。uv 自动管理 .venv，安装当前项目为 editable package，不需要手工激活；`records` 仍是唯一 CLI，Python 导入路径为 `literature_records`。
 
 ### 旧工作副本迁移
 
-已有工作副本无需重新克隆或移动本地目录。先退出已激活的旧环境（如已激活，执行 deactivate），确认工作区干净并切换至 main，再执行：
+已有工作副本无需重新克隆。建议本地仓库目录统一为 `C:\pywork\literature-records-manager`。如需更名，先退出已激活的旧环境（如已激活，执行 deactivate），关闭占用目录的 IDE 或其他程序，从父目录将旧工作副本重命名为 literature-records-manager；确认目标目录不存在，不覆盖其他仓库。Python 虚拟环境不可直接搬迁后继续使用：更名后将原 .venv 备份移出项目目录（仅在确有旧环境时），由 uv 重建。不要移动或删除独立文献、JCR 数据或 PDF。进入新仓库目录，确认工作区干净并切换至 main，再执行：
 
     git remote set-url origin git@github.com:chenjing2000/literature-records-manager.git
     git fetch origin --prune
@@ -24,8 +24,11 @@ V2（0.2.0），Python 安装包（distribution）名称为 `literature-records`
     uv sync --locked --python 3.13
     uv run --locked python -c "from importlib.metadata import version; print(version('literature-records'))"
     uv run --locked records --help
+    uv run --locked python -c "import literature_records; print(literature_records.__file__)"
 
-uv sync 默认精确同步项目环境，会移除未声明的包（包括残留旧 distribution）；旧 .venv 必须是本项目专用环境，若有其他用途，先将它备份移出仓库，再由 uv 创建新 .venv。无需删除或重新安装全局 Python，不改动 data、原始文献及 PDF。
+Python 源码包统一为 `src/literature_records/`，外部 Python 脚本请更新为 `import literature_records` 或 `from literature_records import ...`；旧导入路径不再提供兼容别名。CLI `records` 和公共函数名称、参数保持不变。
+
+uv sync 默认精确同步项目环境，会移除未声明的包（包括残留旧 distribution）；旧 .venv 必须是本项目专用环境，若有其他用途，先将它备份移出仓库，再由 uv 创建新 .venv。未搬迁目录的现有专用环境可以精确同步；若曾安装旧源码包，建议备份并重建 .venv，避免遗留 editable 安装元数据。无需删除或重新安装全局 Python，不改动 data、原始文献及 PDF。
 
 ### 锁文件和日常使用
 
