@@ -3,8 +3,8 @@
 ## 当前 V2 状态（2026-12-12）
 
 - 项目名称 Literature Records Manager；GitHub 仓库：[chenjing2000/literature-records-manager](https://github.com/chenjing2000/literature-records-manager)，SSH：`git@github.com:chenjing2000/literature-records-manager.git`。
-- 安装包名称改为 `literature-records`（原 `wos-endnote-recs-processor`），版本 0.2.0 不变；Python 模块 `wos_endnote`、CLI `records`、数据格式与业务代码不变。新建虚拟环境用 `python -m venv --prompt literature-records .venv`；已有环境须先卸载旧 distribution 再安装新包。详见 README 迁移步骤。
-- GitHub 已完成仓库重命名，沿用原提交历史及 PR，历史链接统一指向新仓库。本地 origin 地址及安装环境需在本机执行迁移；未改动用户本机目录。
+- 安装包 `literature-records`（原 `wos-endnote-recs-processor`），版本 0.2.0；Python 模块 `wos_endnote`、CLI `records`、数据格式及业务代码不变。当前项目环境统一由 uv 管理：`uv sync --locked --python 3.13`，执行命令使用 `uv run --locked records ...`，测试使用 `uv run --locked python -m unittest discover -s tests -v`。提交 uv.lock，不提交 .venv；pyproject.toml 保留 setuptools 与现有元数据，无运行时第三方依赖。详见 README。
+- GitHub 已完成仓库重命名，沿用原提交历史及 PR，历史链接统一指向新仓库。[更名后 CI](https://github.com/chenjing2000/literature-records-manager/actions/runs/48906286057) 四种环境均通过；本地 origin 地址及 uv 环境迁移仍待用户执行及复验，未改动用户本机目录。
 
 - 版本 0.2.0，唯一 CLI records；E0–E8 合并前验收全部通过，PR #2 已 Squash Merge 至 main。
 - E7 最终业务代码提交：`52a03a9c1facb838e00fe68e4f9a52f9c89b99e6`；用户本机验收基线 `a4d47cb6e7d3699f7dac0be14fb91be76f9be082`；本次仅更新文档，不改变业务代码。
@@ -171,3 +171,7 @@ PR #2 已 Squash Merge，合并提交 `ebf375301559d4584e6b54127bcd0579e2799665`
 ## 20. 仓库及安装包更名（2026-12-12）
 
 GitHub 仓库已重命名为 literature-records-manager，main 更名前基线 `80cd7334969e834773636be3f18a2c2d6b625bff`，历史提交和 PR 保留。distribution 名称改为 literature-records，虚拟环境激活提示名称使用 literature-records，目录仍为 .venv；测试同步检查新 distribution 的 records entry point。README、部署、设计、验收及交接文档同步更新。保留旧名称仅用于迁移卸载命令或明确标注的历史记录。此次不修改业务源码、数据文件及版本号。后续需用户本机更新 origin、重新安装及复验；不把远端修改等同于本机已迁移。
+
+## 21. uv 环境管理迁移（2026-12-12）
+
+用户要求由手工 venv/pip 安装迁移为 uv 项目管理。基线 `eab09f2b77cecae546c6ad1b7ad3f9e823bd8eed`。检查 pyproject.toml：标准 PEP 517 构建及 PEP 621 元数据已足够，setuptools>=61、src 布局、requires-python>=3.11、dependencies=[]、records entry point 均保留，不添加冗余 tool.uv、requirements.txt 或 .python-version。使用 uv 0.10.0 实际生成 uv.lock 并通过 uv lock --check；CI 使用 astral-sh/setup-uv，保留 Windows/Linux × Python 3.11/3.13 矩阵，uv sync --locked 后 uv run --locked 执行 unittest。README 和现行 docs 命令统一使用 uv，历史操作记录保留。旧 .venv 在退出激活后可由 uv 精确同步，未声明包会移除；若旧环境另有用途先备份移出仓库。业务代码、版本、配置及数据不变。本机实际迁移及复验尚待执行。

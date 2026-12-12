@@ -38,7 +38,7 @@ V1 已冻结。EndNote records 开发应独立讨论格式、映射、读写与�
 
 # V2 现行设计（已验收）
 
-本节是 0.2.0 的开发目标，覆盖上方 V1 中关于不写 WOS 指标、不处理 EndNote 和旧 CLI 的限制；上方仍是已发布代码基线，不代表 V2 已实现。开发分支 feature/endnote-records-v2。
+本节描述已验收的 0.2.0 实现，覆盖上方 V1 中关于不写 WOS 指标、不处理 EndNote 和旧 CLI 的历史限制。原开发分支 feature/endnote-records-v2 已合入 main。
 
 ## 格式与访问
 两种格式独立读写、共享语义属性和算法。识别从第一条题录开始，逐条最多检查十条；每条独立计数：标题 TI/%T、作者 AU或AF/%A、期刊 SO/%B、年份 PY/%D、DOI DI/%R、摘要 AB/%X。非空、有效的不同语义项至少四项且唯一格式才通过；UT 不计，重复标签不重复计。识别不得用 FN/VR/PT/ER/EF 或扩展名作为证据；允许用结构标记定位记录边界，识别后独立完整校验。空文件、前十条均不足、歧义或混合格式报错，无手动格式参数。不要求后续每条都有四项；空输出集合仍可安全写出，但作为新输入无法自动识别时报错。
@@ -57,7 +57,7 @@ WOS enrich 在输出副本写 IF（Impact Factor）和 JQ（Journal Quartile）�
 仅 EndNote attach；--pdf-dir 指定目录，默认不递归，--recursive 才扫描子目录。一次遍历建立规范化标题→路径列表内存索引。大小写、Unicode、空格、下划线、连字符和常规标点规范化后精确匹配，保留数字、词序和有语义的数学符号；无模糊匹配。已有非空附件原样跳过（不验证或修复旧路径）；无附件时添加全部匹配的不同路径。不同文献身份共享匹配键有歧义时不自动关联并报告。新增每条路径一个 %>，使用绝对路径；读取还支持 EndNote 实机导出的单 %> + file:// 路径续行。扫描失败目录报告，不跟随目录链接/联接点造成循环，不移动、复制、重命名、删除 PDF，不读 PDF 正文。报告统计记录数、匹配记录数、附件数、已有、无匹配、冲突及失败目录；结果确定性排序。
 
 ## 模块与命令
-建议 records.py（统一接口、识别及分派）、wos.py、endnote.py（格式读写及字段操作）、deduplication.py、filtering.py、formatting.py、attachments.py、config.py、shorts.py、cli.py。复用公共文件安全、期刊匹配及引用算法；保持模块职责，运行时标准库，pip 安装。唯一 CLI records：info、merge、deduplicate、filter、strip-fields、format、enrich、shorten、attach。移除 wos-recs，不设一键命令，无手动格式参数。不支持跨格式合并/转换、PDF 下载及管理、引用网络、shorts 读取、直接编辑 .enl。
+建议 records.py（统一接口、识别及分派）、wos.py、endnote.py（格式读写及字段操作）、deduplication.py、filtering.py、formatting.py、attachments.py、config.py、shorts.py、cli.py。复用公共文件安全、期刊匹配及引用算法；保持模块职责，运行时标准库，uv 管理项目环境。唯一 CLI records：info、merge、deduplicate、filter、strip-fields、format、enrich、shorten、attach。移除 wos-recs，不设一键命令，无手动格式参数。不支持跨格式合并/转换、PDF 下载及管理、引用网络、shorts 读取、直接编辑 .enl。
 
 输出路径沿用 V1；新增 formatted.txt、enriched.txt、attached.txt 与 attachment-report.txt 默认 input/output；shorten 同级 <stem>-shorts.txt。禁止覆盖输入、配置及 PDF；单文件原子写，多输出不是事务。CLI 已在 E6 接入，验收状态见 HANDOFF.md。
 
@@ -94,4 +94,8 @@ V2 的现行设计已通过本机自动化测试、4000 条 WOS、1000 条新版
 
 ### 项目与安装身份（2026-12-12）
 
-仓库名称 literature-records-manager，安装包名称 literature-records，版本 0.2.0。虚拟环境默认目录 .venv，激活提示 literature-records。Python 导入路径 wos_endnote、records CLI 及九个命令保持不变。此次只调整安装元数据、对应测试及文档，不引入业务功能变化；仓库迁移及旧包卸载见 README。
+仓库名称 literature-records-manager，安装包名称 literature-records，版本 0.2.0。虚拟环境默认目录 .venv，由 uv 管理，无须手动激活。Python 导入路径 wos_endnote、records CLI 及九个命令保持不变。仓库迁移见 README；更名未引入业务功能变化。
+
+### uv 项目环境管理（2026-12-12）
+
+保留标准 pyproject.toml 与 setuptools 构建后端，uv sync --locked 自动创建或同步项目 .venv 并可编辑安装本项目；uv run --locked 执行 CLI、脚本及测试。提交 uv.lock 保证项目依赖解析一致（不等于锁定隔离构建工具），.venv 不入库。Python >=3.11 保持，CI 固定 uv 0.10.0、使用 3.11/3.13 矩阵；不增加运行时依赖、requirements.txt 或单一 Python 版本限制。锁文件通过 uv lock 管理，不手工修改。
